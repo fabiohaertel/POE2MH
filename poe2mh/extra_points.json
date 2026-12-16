@@ -10,5 +10,22 @@
     "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/GoblinCave/ShrineLandmark_01.tdtx:0-y:0": "",
     "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/GoblinCave/ShrineLandmark_01.tdtx:7-y:7": "Shrine - No loot?",
     "entity:Metadata/Terrain/Gallows/Act4/4_1_2/Objects/GoblinShrineCosmetic": "Shrine - No loot?"
+  },
+  "G4_5_2": {
+    "Metadata/Terrain/Islands/Tiles/Prison/Features/LowerPrison/Maximumprison.tdtx:0-y:0": "",
+    "Metadata/Terrain/Islands/Tiles/Prison/Features/LowerPrison/PrisonerArena01.tdtx:6-y:6": "Boss",
+    "entity:Metadata/Monsters/PrisonerBoss/BossRoomMinimapIcon": "Boss"
+  },
+  "G4_7": {
+    "Metadata/Terrain/Islands/Tiles/Island/ShrikeIsland/ShrikeIslandArena.tdtx:0-y:0": "",
+    "Metadata/Terrain/Islands/Tiles/Island/ShrikeIsland/ShrikeIslandArena.tdtx:5-y:6": "Arena",
+    "Metadata/Terrain/Islands/Tiles/CoralDungeon/Thickwall/Island/Birdnest_Cc_01.tdtx:0-y:0": "",
+    "Metadata/Terrain/Islands/Tiles/CoralDungeon/Thickwall/Island/BirdNestThickwall_OceanLedgeCliff_X_01.tdtx:0-y:2": "Quest - Map piece",
+    "entity:Metadata/Chests/QuestChests/IslandMap/IslandMapFragment04": "Quest - Map piece"
+  },
+  "G4_8b": {
+    "Metadata/Terrain/Islands/Tiles/TwilightIsland/Feature/TwilightOverlook.tdtx:3-y:8": "",
+    "Metadata/Terrain/Islands/Tiles/TwilightIsland/Feature/TwilightOverlook.tdt@x:2-y:9": "Bell (Rewards)",
+    "entity:Metadata/Terrain/Gallows/Act4/4_8b/Objects/BellExalted": "Bell (Rewards)"
   }
 }

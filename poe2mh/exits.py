@@ -34,6 +34,10 @@ _ESTIMATE_ERROR_CELLS = 14 * O.CELLS_PER_TILE
 # Prefixos das chaves da lista que não são peças do terreno.
 _ENTITY, _ICON = "entity:", "minimap:"
 
+# Só na nossa lista: "peça.tdt@x:2-y:9" é o bloco com a peça sem giro nem espelho. As chaves da
+# comunidade não desfazem o espelho: em peças sem simetria, o bloco muda de lugar a cada sorteio.
+_UNTURNED = "@"
+
 
 @dataclass(frozen=True)
 class Place:
@@ -100,8 +104,8 @@ def match_neighbor(label: str, neighbors: tuple[str, ...]) -> str:
     return ""
 
 
-def read_tiles(mem: Memory, terrain: Terrain) -> list[tuple[str, int, int]]:
-    """Peças do terreno: (chave no formato da lista, x, y). Vazio se a leitura não bater."""
+def _read_parts(mem: Memory, terrain: Terrain) -> list[tuple[str, int, int, int, int, int]]:
+    """Blocos do terreno: (peça, x e y dentro dela, rotação, x, y). Vazio se a leitura não bater."""
     count = terrain.tiles_x * terrain.tiles_y
     raw = mem.vector(terrain.address + O.TERRAIN_TILES, O.TILE_SIZE, count)
     if raw is None or len(raw) != count * O.TILE_SIZE:
@@ -113,11 +117,40 @@ def read_tiles(mem: Memory, terrain: Terrain) -> list[tuple[str, int, int]]:
         if file not in paths:
             paths[file] = read_wstring(mem, file + O.TILE_FILE_PATH) if looks_like_pointer(file) else ""
         if paths[file]:
-            x, y, rotation = raw[at + O.TILE_PART:at + O.TILE_PART + 3]
-            if rotation % 2:
-                x, y = y, x
-            tiles.append((f"{paths[file]}x:{x}-y:{y}", i % terrain.tiles_x, i // terrain.tiles_x))
+            part = raw[at + O.TILE_PART:at + O.TILE_PART + 3]
+            tiles.append((paths[file], *part, i % terrain.tiles_x, i // terrain.tiles_x))
     return tiles
+
+
+def read_tiles(mem: Memory, terrain: Terrain) -> list[tuple[str, int, int]]:
+    """Peças do terreno: (chave no formato da lista, x, y)."""
+    return [(f"{path}x:{part_y}-y:{part_x}" if rotation % 2 else f"{path}x:{part_x}-y:{part_y}", x, y)
+            for path, part_x, part_y, rotation, x, y in _read_parts(mem, terrain)]
+
+
+def unturned_tiles(parts: list[tuple[str, int, int, int, int, int]],
+                   labels: Iterable[str]) -> list[tuple[str, int, int]]:
+    """Os blocos das peças que a nossa lista indica sem giro, com a chave nesse formato."""
+    wanted = {key.split(_UNTURNED)[0] for key in labels if _UNTURNED in key}
+    parts = [part for part in parts if part[0] in wanted and part[3] < len(O.TILE_TURNS)]
+    last = {}  # último bloco da peça em cada rotação
+    for path, part_x, part_y, rotation, _, _ in parts:
+        old_x, old_y = last.get((path, rotation), (0, 0))
+        last[path, rotation] = max(old_x, part_x), max(old_y, part_y)
+    tiles = []
+    for path, part_x, part_y, rotation, x, y in parts:
+        swap, mirror_x, mirror_y = O.TILE_TURNS[rotation]
+        last_x, last_y = last[path, rotation]
+        block = last_x - part_x if mirror_x else part_x, last_y - part_y if mirror_y else part_y
+        block_x, block_y = reversed(block) if swap else block
+        tiles.append((f"{path}{_UNTURNED}x:{block_x}-y:{block_y}", x, y))
+    return tiles
+
+
+def read_unturned_tiles(mem: Memory, terrain: Terrain, labels: Iterable[str]) -> list[tuple[str, int, int]]:
+    """Quase nenhuma área usa essas chaves; nas outras, nem lê o terreno de novo."""
+    labels = [key for key in labels if _UNTURNED in key]
+    return unturned_tiles(_read_parts(mem, terrain), labels) if labels else []
 
 
 def merge(places: list[Place]) -> tuple[Place, ...]:

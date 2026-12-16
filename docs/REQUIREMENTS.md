@@ -95,7 +95,7 @@ O usuário deu RF-17 e RF-18 por concluídos em 15/12/2026.
 | ID | Requisito | Status |
 |---|---|---|
 | RF-19 | Marcar pontos que faltam na lista da comunidade, guardados em uma lista do projeto. Enquanto não se sabe o que são, levam um nome genérico ("Ponto 1"). | Em validação |
-| RF-20 | Corrigir, na lista do projeto, pontos que a lista da comunidade marca no lugar errado. Caso a caso, sem regra geral. | Em validação |
+| RF-20 | Corrigir, na lista do projeto, pontos que a lista da comunidade marca no lugar errado. Caso a caso, sem regra geral. | Concluído |
 
 Pedido pelo usuário em 15/12/2026 para The Venom Crypts (`G3_4`). Trocar os nomes quando ele disser o que há em cada um:
 
@@ -107,13 +107,19 @@ Pedido pelo usuário em 15/12/2026 para The Venom Crypts (`G3_4`). Trocar os nom
 | (removido, era Ponto 3) | sala fechada com sarcófago | o arco quebrável que a indicava também existe em outras salas, como a do venom |
 | Vaal Beacon (era Ponto 4) | peça `WaygateDeviceVaalInterior` | identificado pelo usuário em 15/12/2026; o pedestal `IncursionPedestalEncounter` fica no centro da peça |
 
-Correções (RF-20), pedidas pelo usuário em 16/12/2026:
+Correções (RF-20), pedidas e confirmadas no jogo em 16/12/2026:
 
 | Área | Ponto | Problema | Correção |
 |---|---|---|---|
 | Volcanic Warrens (`G4_1_2`) | Shrine - No loot? | a lista indica o canto (`x:0-y:0`) da peça `ShrineLandmark_01`, de 15 x 15 blocos, a cerca de 240 células do altar e fora do mapa | bloco central (`x:7-y:7`), a cerca de 27 células; ao carregar, a entidade `GoblinShrineCosmetic`, que fica no altar |
+| Solitary Confinement (`G4_5_2`) | Boss | a lista indica o canto (`x:0-y:0`) da peça `Maximumprison`, o corredor antes da arena, a cerca de 400 células do centro dela e fora do mapa | bloco central (`x:6-y:6`) da peça `PrisonerArena01`, a arena; ao carregar, a entidade `BossRoomMinimapIcon`, no centro dela |
+| Shrike Island (`G4_7`) | Arena | a lista indica o canto (`x:0-y:0`) da peça `ShrikeIslandArena`, de 12 x 12 blocos, a cerca de 180 células do centro da arena e fora do mapa | bloco `x:5-y:6`, no centro da arena |
+| Shrike Island (`G4_7`) | Quest - Map piece | a lista indica a peça `Birdnest_Cc_01`, que aparece duas vezes na mesma sala: duas marcas, uma delas na parede | bloco `x:0-y:2` de `BirdNestThickwall_OceanLedgeCliff_X_01`, que só aparece uma vez, a cerca de 14 células do baú; ao carregar, o baú `IslandMapFragment04` |
+| Arastas (`G4_8b`) | Bell (Rewards), o do mirante | a peça `TwilightOverlook`, de 12 x 15 blocos, é girada ou espelhada a cada sorteio, e a chave da lista não acompanha o espelho: a marca caiu a cerca de 200 células do sino e fora do mapa | bloco (2, 9) da peça sem giro, com a chave `@`, que vale em qualquer rotação; ao carregar, a entidade `BellExalted` |
 
-Outras 97 das 373 peças da lista também são indicadas por `x:0-y:0`; nas peças grandes o erro pode se repetir. Não usar sempre o centro: pioraria os pontos em que a lista acertou o bloco.
+O outro Bell (Rewards) de Arastas, da peça `bell_feature_01`, fica como está: a marca é o bloco central e cai em uma praça. O usuário confirmou no jogo que o sino está lá.
+
+Outras 94 das 373 peças da lista também são indicadas por `x:0-y:0`; nas peças grandes o erro pode se repetir. O espelho também pode deslocar outros pontos da lista, e não há como corrigir todos: ela não diz em que rotação cada bloco foi anotado. Não usar sempre o centro: pioraria os pontos em que a lista acertou o bloco.
 
 ## Restrições
 

@@ -17,6 +17,7 @@ import psutil
 from offset_scan.__main__ import analyse
 from offset_scan.__main__ import run as run_scan
 from poe2mh import exits, known, window
+from poe2mh import offsets as O
 from poe2mh.door_memory import DoorMemory
 from poe2mh.known import Build, KnownOffsets, StatePath
 from poe2mh.memory import GameError, Memory
@@ -281,6 +282,19 @@ class ExitsTest(unittest.TestCase):
         moved = exits.combine({"A": {"corner": "Shrine"}}, {"A": {"corner": "", "center": "Shrine"}})
         points = exits.tile_places([("corner", 0, 0), ("center", 7, 7)], exits.AreaInfo("A", "Area", ()), moved)[1]
         self.assertEqual(points, (exits.Place("Shrine", (7.5 * 23, 7.5 * 23)),))
+
+    def test_unturned_block_is_found_in_any_rotation(self):
+        blocks = np.arange(12).reshape(3, 4)  # peça de 4 x 3 blocos; o que interessa é x 1, y 2
+        self.assertEqual(len(set(O.TILE_TURNS)), 8)
+        for rotation, (swap, mirror_x, mirror_y) in enumerate(O.TILE_TURNS):
+            turned = blocks.T if swap else blocks
+            turned = turned[:, ::-1] if mirror_x else turned
+            turned = turned[::-1] if mirror_y else turned
+            (y,), (x,) = np.nonzero(turned == blocks[2, 1])
+            parts = [("a.tdt", px, py, rotation, px + 10, py + 20) for py, px in np.ndindex(turned.shape)]
+            tiles = exits.unturned_tiles(parts, ["a.tdt@x:1-y:2", "b.tdtx:0-y:0"])
+            self.assertEqual([tile[1:] for tile in tiles if tile[0] == "a.tdt@x:1-y:2"], [(x + 10, y + 20)])
+        self.assertEqual(exits.unturned_tiles(parts, ["a.tdtx:1-y:2"]), [])
 
     def test_bad_list_is_ignored(self):
         with tempfile.TemporaryDirectory() as folder:

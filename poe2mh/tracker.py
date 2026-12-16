@@ -14,7 +14,7 @@ import psutil
 
 from .door_memory import DoorMemory, still_open
 from .exits import (EXTRA_FILE, AreaInfo, Door, EntityFinder, Place, combine, entity_labels, load_list,
-                    merge, read_area_info, read_tiles, tile_places, with_doors)
+                    merge, read_area_info, read_tiles, read_unturned_tiles, tile_places, with_doors)
 from .game_state import current_area, current_large_map
 from .known import KnownOffsets
 from .memory import Memory
@@ -135,7 +135,8 @@ class Tracker(threading.Thread):
         self._entity_finder = EntityFinder(entity_labels(self._info, self._exit_list) if self._info else None)
         if self._info:
             self._tiles = read_tiles(self._mem, located.terrain)
-            self._estimates, self._tile_points = tile_places(self._tiles, self._info, self._exit_list)
+            unturned = read_unturned_tiles(self._mem, located.terrain, self._exit_list.get(self._info.id, ()))
+            self._estimates, self._tile_points = tile_places(self._tiles + unturned, self._info, self._exit_list)
             self._remembered = self._memory.recall(self._info.id, self._tiles)
         self._update_places()
 

@@ -39,6 +39,9 @@ TILE_SIZE = 0x38
 TILE_FILE = 0x08
 TILE_FILE_PATH = 0x08      # std::wstring
 TILE_PART = 0x34           # 3 bytes: x e y dentro do conjunto de peças, rotação
+# Rotação -> (troca x e y, espelha x, espelha y), nessa ordem. Medido em Arastas em 16/12/2026,
+# comparando as paredes de peças iguais com rotações diferentes.
+TILE_TURNS = ((0, 0, 0), (1, 1, 0), (0, 1, 1), (1, 0, 1), (0, 1, 0), (1, 1, 1), (0, 0, 1), (1, 0, 0))
 
 # Entidade
 ENTITY_DETAILS = 0x08
