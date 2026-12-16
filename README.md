@@ -1,0 +1,80 @@
+# POE2MH
+
+Maphack do Path of Exile 2 em Python, no estilo do Diablo 2: lê na memória do jogo o mapa completo da área, inclusive o que não foi explorado, e o desenha sobre o mapa do próprio jogo.
+
+> [!CAUTION]
+> **Projeto apenas para estudo. Usá-lo no jogo pode causar o BANIMENTO da sua conta.**
+>
+> Ferramentas como esta violam os termos de uso do jogo. O Path of Exile 2 roda sempre online, então não há como usá-la sem esse risco. Ela só lê a memória, mas isso **não** a torna segura nem indetectável.
+>
+> O objetivo é aprender sobre leitura de memória, engenharia reversa e overlays. Não use em uma conta que você não aceite perder. O risco é todo seu.
+
+## Funcionalidades
+
+- **Mapa completo:** mostra os traçados da área inteira assim que você entra nela.
+- **Alinhado ao mapa do jogo:** acompanha o movimento do personagem, o zoom e o arrasto com as setas. Aparece e some junto com o mapa grande (Tab).
+- **Saídas:** marcadas em amarelo, com o nome da área de destino, mesmo as distantes.
+- **Chefes e pontos importantes:** baús, altares, missões e escadas, marcados em vermelho-claro, com o nome.
+- **Troca de área rápida:** o novo mapa aparece em até 0,5 s depois que o jogo carrega a área.
+- **Mapa em PNG:** salva a área atual em um arquivo, com paredes, chão e a posição do jogador.
+- **Atualização após patches:** o `offset_scan` encontra e valida os novos endereços de memória.
+- **Somente leitura:** não escreve na memória, não injeta código e não envia comandos ao jogo.
+
+## Requisitos
+
+- Windows x64
+- Python 3.11
+- Path of Exile 2
+
+## Instalação
+
+Na raiz do projeto, no PowerShell:
+
+```powershell
+python -m pip install -r requirements.txt
+```
+
+Baixe também a lista de saídas e pontos importantes, que não acompanha o projeto:
+
+```powershell
+New-Item -ItemType Directory -Force data
+Invoke-WebRequest https://raw.githubusercontent.com/Gordin/GameHelper2/main/Plugins/Radar/important_tgt_files.txt -OutFile data/important_tgt_files.txt
+```
+
+Sem ela, as saídas só aparecem de perto ou se já foram vistas, e os pontos importantes não aparecem.
+
+## Uso
+
+Com o jogo aberto e o personagem em uma área:
+
+| Comando | O que faz |
+|---|---|
+| `python -m poe2mh` | Desenha sobre o mapa do jogo. Abra o mapa com Tab; Ctrl+C no terminal encerra. |
+| `python -m poe2mh png` | Salva o mapa da área atual em `output/`. |
+| `python -m offset_scan` | Atualiza os endereços de memória depois de um patch. |
+| `python -m unittest -v` | Roda os testes, sem precisar do jogo. |
+
+Se o jogo roda como administrador, abra o terminal do mesmo jeito.
+
+### Depois de um patch
+
+Se aparecer um aviso no lugar do mapa:
+
+1. Entre em uma área e rode `python -m offset_scan`.
+2. Reinicie o jogo, entre em uma área e rode de novo, para confirmar.
+
+Se o `offset_scan` falhar, o patch mudou estruturas que ele não redescobre, e o código precisa ser ajustado.
+
+## Limitações
+
+- Antes de você chegar perto, a posição de uma saída é uma estimativa e pode errar um pouco.
+- Cidades e a maioria dos mapas de endgame não estão na lista. Nelas não há pontos importantes, e as saídas só aparecem de perto ou se já foram vistas.
+- Alguns chefes faltam na lista e não são marcados.
+- Pontos já concluídos continuam marcados.
+
+## Créditos
+
+- Lista de saídas e pontos importantes: plugin Radar do [GameHelper2](https://github.com/Gordin/GameHelper2), de Gordin e Lafko.
+- Estruturas de memória: baseadas no projeto C# PoE2 Map Radar Helper.
+
+Projeto independente, sem vínculo com a Grinding Gear Games.

@@ -1,0 +1,277 @@
+"""Processo que imita na memória as estruturas do jogo, para testar sem ele.
+
+Uso: python fake_game.py DESLOCAMENTO
+O deslocamento (hex) empurra os campos da área, como um patch faria.
+Uma linha "move" na entrada leva o jogador para outra área, e "remap" recria o mapa
+grande da interface, "toggle" o abre ou fecha, e "pan X Y" o arrasta; "door"
+carrega a porta da saída. A resposta é como a inicial.
+Os offsets estão escritos aqui de propósito, sem importar poe2mh.offsets.
+"""
+
+import ctypes
+import json
+import struct
+import sys
+
+import numpy as np
+
+TILES = (9, 7)  # 207 x 161 células: largura ímpar, com meio byte de sobra por linha
+PLAYER_CELL = (50, 40)
+EXIT_TILE = (6, 5)
+DOOR_CELL = (60, 130)  # longe da peça que a lista indica
+WORLD_PER_CELL = 250 / 23
+MAP_KIND = 0x393E728
+_keep = []
+
+
+def make_grid() -> np.ndarray:
+    grid = np.zeros((TILES[1] * 23, TILES[0] * 23), dtype=np.uint8)
+    grid[20:60, 20:120] = 5
+    grid[60:140, 90:110] = 3
+    grid[110:150, 30:190] = 5
+    return grid
+
+
+def alloc(size: int) -> int:
+    buffer = ctypes.create_string_buffer(size + 16)
+    _keep.append(buffer)
+    return (ctypes.addressof(buffer) + 15) & ~15
+
+
+def put(address: int, fmt: str, *values) -> None:
+    data = struct.pack(fmt, *values)
+    ctypes.memmove(address, data, len(data))
+
+
+def put_bytes(data: bytes) -> int:
+    address = alloc(len(data))
+    ctypes.memmove(address, data, len(data))
+    return address
+
+
+def make_player(area: int) -> int:
+    entity, details, lookup, render = alloc(0x100), alloc(0x80), alloc(0x80), alloc(0x200)
+    path = "Metadata/Characters/Dex/DexFourb"
+    put(details + 0x08, "<QQQQ", put_bytes(path.encode("utf-16-le")), 0, len(path), len(path))
+    put(details + 0x28, "<Q", lookup)
+    names = [put_bytes(name.ljust(64, b"\0")) for name in (b"Life", b"Render")]
+    entries = put_bytes(struct.pack("<Qi4xQi4x", names[0], 0, names[1], 1))
+    put(lookup + 0x28, "<QQ", entries, entries + 32)
+    components = put_bytes(struct.pack("<QQ", alloc(0x200), render))
+    put(entity + 0x08, "<QQQ", details, components, components + 16)
+    put(entity + 0x78, "<Q", area)
+    put(render + 0x08, "<Q", entity)
+    put(render + 0x138, "<3f", *((c + 0.5) * WORLD_PER_CELL for c in PLAYER_CELL), 10.0)
+    return entity
+
+
+def make_door(area: int, target: int, cell: tuple[int, int], enabled: bool = True) -> int:
+    """Porta da saída: entidade com a posição exata e a área de destino."""
+    entity, details, lookup = alloc(0x100), alloc(0x80), alloc(0x80)
+    transition, render, targetable = alloc(0x100), alloc(0x200), alloc(0x90)
+    path = "Metadata/MiscellaneousObjects/AreaTransition"
+    put(details + 0x08, "<QQQQ", put_bytes(path.encode("utf-16-le")), 0, len(path), len(path))
+    put(details + 0x28, "<Q", lookup)
+    names = [put_bytes(name.ljust(64, b"\0")) for name in (b"AreaTransition", b"Render", b"Targetable")]
+    entries = put_bytes(b"".join(struct.pack("<Qi4x", name, i) for i, name in enumerate(names)))
+    put(lookup + 0x28, "<QQ", entries, entries + 48)
+    components = put_bytes(struct.pack("<QQQ", transition, render, targetable))
+    put(entity + 0x08, "<QQQ", details, components, components + 24)
+    put(entity + 0x78, "<Q", area)
+    for component in (transition, render, targetable):
+        put(component + 0x08, "<Q", entity)
+    put(transition + 0x48, "<Q", target)
+    put(render + 0x138, "<3f", *((c + 0.5) * WORLD_PER_CELL for c in cell), 10.0)
+    put(targetable + 0x69, "<B", enabled)
+    return entity
+
+
+def make_landmark(area: int, path: str, icon_id: str, cell: tuple[int, int]) -> int:
+    """Entidade invisível que só põe um ícone no mapa: sem Render, com a posição no Positioned."""
+    entity, details, lookup = alloc(0x100), alloc(0x80), alloc(0x80)
+    icon, positioned = alloc(0x100), alloc(0x500)
+    put(details + 0x08, "<QQQQ", put_bytes(path.encode("utf-16-le")), 0, len(path), len(path))
+    put(details + 0x28, "<Q", lookup)
+    names = [put_bytes(name.ljust(64, b"\0")) for name in (b"MinimapIcon", b"Positioned")]
+    entries = put_bytes(b"".join(struct.pack("<Qi4x", name, i) for i, name in enumerate(names)))
+    put(lookup + 0x28, "<QQ", entries, entries + 32)
+    components = put_bytes(struct.pack("<QQ", icon, positioned))
+    put(entity + 0x08, "<QQQ", details, components, components + 16)
+    for component in (icon, positioned):
+        put(component + 0x08, "<Q", entity)
+    row = alloc(0x40)
+    put(row, "<Q", put_bytes(icon_id.encode("utf-16-le") + b"\0" * 256))
+    put(icon + 0x20, "<Q", row)
+    put(positioned + 0x4B4, "<2f", *((c + 0.5) * WORLD_PER_CELL for c in cell))
+    return entity
+
+
+def make_map(header: int, entities: list[int]) -> None:
+    head = alloc(0x30)
+    nodes = [alloc(0x30) for _ in entities]
+    put(head, "<QQQBB", head, nodes[0] if nodes else head, head, 1, 1)
+    for i, (node, entity) in enumerate(zip(nodes, entities)):  # só filhos à direita
+        right = nodes[i + 1] if i + 1 < len(nodes) else head
+        put(node, "<QQQBB", head, head, right, 1, 0)
+        put(node + 0x20, "<I4xQ", i + 1, entity)
+    put(header, "<Qi", head, len(nodes))
+
+
+def make_tile_file(path: str) -> int:
+    file = alloc(0x40)
+    put(file + 0x08, "<QQQQ", put_bytes(path.encode("utf-16-le")), 0, len(path), len(path))
+    return file
+
+
+def make_world_area(area_id: str, name: str, links: tuple | list = ()) -> int:
+    row = alloc(0x80)
+    # No jogo os textos ficam em endereços ímpares de palavra: aqui também.
+    texts = [put_bytes(b"\0\0" + text.encode("utf-16-le") + b"\0" * 256) + 2 for text in (area_id, name)]
+    put(row, "<QQ", *texts)
+    put(row + 0x16, "<QQ", len(links), put_bytes(struct.pack(f"<{len(links)}Q", *links)) if links else 0)
+    return row
+
+
+def make_area(shift: int, grid: np.ndarray) -> tuple[int, int]:
+    area = alloc(0x1400)
+    row = (grid.shape[1] + 1) // 2
+    padded = np.pad(grid, ((0, 0), (0, row * 2 - grid.shape[1])))
+    data = put_bytes((padded[:, 0::2] | padded[:, 1::2] << 4).tobytes())
+    terrain = area + 0x940 + shift
+    put(terrain + 0x18, "<qq", *TILES)
+    put(terrain + 0xD0, "<QQ", data, data + row * grid.shape[0])
+    put(terrain + 0x130, "<i", row)
+
+    tiles = alloc(0x38 * TILES[0] * TILES[1])
+    floor, door = make_tile_file("Metadata/Terrain/Floor_01.tdt"), make_tile_file("Metadata/Terrain/Door_01.tdt")
+    for i in range(TILES[0] * TILES[1]):
+        put(tiles + 0x38 * i + 0x08, "<Q", floor)
+    # A saída ocupa duas peças; só a de chave x:1-y:0 (girada) está na lista dos testes.
+    for x, part in ((EXIT_TILE[0], (0, 1, 1)), (EXIT_TILE[0] + 1, (0, 0, 1))):
+        at = tiles + 0x38 * (x + EXIT_TILE[1] * TILES[0])
+        put(at + 0x08, "<Q", door)
+        put(at + 0x34, "<3B", *part)
+    put(terrain + 0x28, "<QQ", tiles, tiles + 0x38 * TILES[0] * TILES[1])
+    put(area + 0xA8, "<Q", make_world_area("G1_4", "The Grelwood", [
+        make_world_area("G1_2", "Clearfell"), make_world_area("G1_5", "The Red Vale")]))
+    return area, terrain
+
+
+def make_state(area: int, container: int, shift: int) -> tuple[int, int]:
+    """Estado de jogo e a região que faz o papel dos dados do executável.
+
+    Na região há também um objeto que só aponta para a área: não pode ser escolhido.
+    """
+    ctypes.windll.kernel32.GetModuleHandleW.restype = ctypes.c_uint64
+    state, other, static = alloc(0x1000), alloc(0x1000), alloc(0x100)
+    put(state, "<Q", ctypes.windll.kernel32.GetModuleHandleW(None) + 0x1000)
+    put(state + 0x290 + shift, "<Q", area)
+    put(state + 0x308 + shift, "<Q", container)
+    put(other + 0x40, "<Q", area)
+    put(static + 0x20, "<Q", other)
+    put(static + 0x48, "<Q", state)
+    return state, static
+
+
+def make_large_map() -> tuple[int, int, int]:
+    """Mapa grande (fechado), o pai dele e a raiz da interface, com os valores do jogo real em 15/12/2026."""
+    def element(parent, relative, size, scale_index, flags, kind=0x3448628):
+        address = alloc(0x3A0)
+        put(address, "<Q", kind)
+        put(address + 0x08, "<Q", address)
+        put(address + 0xB8, "<Q", parent)
+        put(address + 0x100, "<2f", *relative)
+        put(address + 0x118, "<f", 1.0)
+        put(address + 0x168, "<I", flags)
+        put(address + 0x172, "<B", scale_index)
+        put(address + 0x270, "<2f", *size)
+        return address
+
+    def map_element(*args, shift):
+        address = element(*args, kind=MAP_KIND)
+        put(address + 0x358, "<2f", 0, shift)
+        put(address + 0x394, "<f", 0.5)
+        return address
+
+    root = element(0, (0, 0), (2560, 1600), 3, 0x502EF4)
+    # Quase igual ao mapa grande, mas em um contêiner que nunca aparece: não pode ser escolhido.
+    hidden = element(root, (0, 0), (2560, 1600), 3, 0x5426F1)
+    twin = map_element(hidden, (400, 200), (1920, 1200), 2, 0x502EF1, shift=-20)
+    container = element(root, (0, 0), (2720, 1600), 2, 0x502EF1)
+    large_map = map_element(container, (1360, 800), (0, 0), 2, 0x5026F1, shift=-20)
+    minimap = map_element(container, (2309, 10), (402, 402), 2, 0x502EF1, shift=0)
+    set_children(root, [hidden, container])
+    set_children(hidden, [twin])
+    set_children(container, [large_map, minimap])
+    return large_map, container, root
+
+
+def set_children(element: int, children: list[int]) -> None:
+    data = put_bytes(struct.pack(f"<{len(children)}Q", *children))
+    put(element + 0x10, "<QQ", data, data + 8 * len(children))
+
+
+def children_data(element: int) -> int:
+    return struct.unpack("<Q", ctypes.string_at(element + 0x10, 8))[0]
+
+
+def remake_large_map(old: int, container: int) -> int:
+    new = put_bytes(ctypes.string_at(old, 0x3A0))
+    put(new + 0x08, "<Q", new)
+    (minimap,) = struct.unpack("<Q", ctypes.string_at(children_data(container) + 8, 8))
+    set_children(container, [new, minimap])  # o antigo continua na memória, solto da árvore
+    return new
+
+
+def main() -> None:
+    shift = int(sys.argv[1], 16)
+    grid = make_grid()
+    area, terrain = make_area(shift, grid)
+    old_area, _ = make_area(shift, grid)  # área antiga: aponta para o jogador, mapa vazio
+    player = make_player(area)
+    for address in (area, old_area):
+        put(address + 0x5E8 + shift, "<Q", player)
+    make_map(area + 0x750 + shift, [alloc(0x100), player, alloc(0x100)])
+    make_map(area + 0x760 + shift, [alloc(0x100)])
+    make_map(old_area + 0x750 + shift, [])
+    large_map, container, root = make_large_map()
+    state, static = make_state(area, root, shift)
+
+    def report(area: int, terrain: int, player: int) -> None:
+        print(json.dumps({"area": area, "terrain": terrain, "player": player,
+                          "large_map": large_map, "static": static}), flush=True)
+
+    report(area, terrain, player)
+    for line in sys.stdin:  # vive até o teste fechar a entrada
+        if line.strip() == "move":
+            new_area, new_terrain = make_area(shift, np.flipud(grid))
+            player = make_player(new_area)  # o jogo pode recriar o jogador na troca
+            make_map(new_area + 0x750 + shift, [player])
+            make_map(area + 0x750 + shift, [])
+            for address in (new_area, area):
+                put(address + 0x5E8 + shift, "<Q", player)
+            area, terrain = new_area, new_terrain
+            put(state + 0x290 + shift, "<Q", area)
+        elif line.strip() == "door":
+            own = struct.unpack("<Q", ctypes.string_at(area + 0xA8, 8))[0]
+            make_map(area + 0x760 + shift, [
+                alloc(0x100),
+                make_door(area, own, (100, 100)),  # passagem interna: não é saída
+                make_door(area, make_world_area("G1_2", "Clearfell"), (30, 30), enabled=False),
+                make_door(area, make_world_area("G1_5", "The Red Vale"), DOOR_CELL),
+                make_landmark(area, "Metadata/Objects/CampIcon", "Camp", (20, 40)),
+                make_landmark(area, "Metadata/Objects/Icon", "Lair", (50, 60)),
+                make_landmark(area, "Metadata/Objects/Icon", "Other", (70, 80)),
+                make_landmark(area, "Metadata/Objects/CampIcon", "Camp", (0, 9999))])  # posição inválida
+        elif line.strip() == "remap":
+            large_map = remake_large_map(large_map, container)
+        elif line.strip() == "toggle":
+            flags = struct.unpack("<I", ctypes.string_at(large_map + 0x168, 4))[0]
+            put(large_map + 0x168, "<I", flags ^ 0x800)
+        elif line.startswith("pan "):
+            put(large_map + 0x350, "<2f", *map(float, line.split()[1:]))
+        report(area, terrain, player)
+
+
+if __name__ == "__main__":
+    main()

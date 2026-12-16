@@ -1,0 +1,410 @@
+import contextlib
+import io
+import json
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+from dataclasses import replace
+from pathlib import Path
+from unittest import mock
+
+import cv2
+import numpy as np
+import psutil
+
+from offset_scan.__main__ import analyse
+from offset_scan.__main__ import run as run_scan
+from poe2mh import exits, known, window
+from poe2mh.__main__ import snapshot
+from poe2mh.door_memory import DoorMemory
+from poe2mh.known import Build, KnownOffsets, StatePath
+from poe2mh.memory import GameError, Memory
+from poe2mh.offsets import AreaLayout
+from poe2mh.overlay import TabToggle
+from poe2mh.player import follow
+from poe2mh.render import PLAYER, axes, build_layer, encode_alpha_png, outline, projection, render_map, to_screen
+from poe2mh.search import search
+from poe2mh.terrain import read_grid, read_terrain
+from poe2mh.tracker import Tracker
+from poe2mh.ui import is_open, map_center, read_chain
+from tests.fake_game import DOOR_CELL, EXIT_TILE, PLAYER_CELL, WORLD_PER_CELL, make_grid
+
+
+LAYOUT = AreaLayout(local_player=0x5E8, awake_map=0x750, sleeping_map=0x760, terrain=0x940)
+
+
+EXIT_CELL = tuple((v + 0.5) * 23 for v in EXIT_TILE)
+BOSS = exits.Place("Boss", (EXIT_CELL[0] + 23, EXIT_CELL[1]))  # o que não é vizinha vira ponto
+DOOR = exits.Place("The Red Vale", tuple(c + 0.5 for c in DOOR_CELL))
+EXIT_LIST = {"G1_4": {"Metadata/Terrain/Door_01.tdtx:1-y:0": "Red Vale Entrance / The Red Vale",
+                      "Metadata/Terrain/Door_01.tdtx:0-y:0": "Boss ",
+                      "entity:Metadata/Objects/Gone|Metadata/Objects/CampIcon": "Camp",
+                      "minimap:Lair": "Parasite's Lair"},
+             "G1_5": {"Metadata/Terrain/Floor_01.tdtx:0-y:0": "Clearfell"}}
+
+
+def offsets_for(mem: Memory, expected: dict, **changes) -> KnownOffsets:
+    """Offsets corretos e confirmados para o jogo simulado."""
+    module = mem.module()
+    path = StatePath(expected["static"] + 0x48 - module.base, 0x290, 0x308)
+    return replace(KnownOffsets(Build.of(module), LAYOUT, (path,), True, 1), **changes)
+
+
+@contextlib.contextmanager
+def fake_game(shift: int = 0):
+    script = Path(__file__).with_name("fake_game.py")
+    with subprocess.Popen([sys.executable, str(script), hex(shift)],
+                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
+        try:
+            yield process, json.loads(process.stdout.readline())
+        finally:
+            process.stdin.close()
+
+
+class SnapshotTest(unittest.TestCase):
+    def check(self, shift: int, layout: AreaLayout):
+        with fake_game(shift) as (game, expected), Memory(game.pid) as mem:
+            found = search(mem, LAYOUT).located
+            self.assertIsNotNone(found)
+            self.assertEqual(found.area, expected["area"])
+            self.assertEqual(found.terrain.address, expected["terrain"])
+            self.assertEqual(found.player, expected["player"])
+            self.assertEqual(found.layout, layout)
+            self.assertTrue(found.on_walkable_cell)
+            for value, cell in zip(found.position, PLAYER_CELL):
+                self.assertEqual(int(value / WORLD_PER_CELL), cell)
+            np.testing.assert_array_equal(read_grid(mem, found.terrain), make_grid())
+
+    def test_known_offsets(self):
+        self.check(0, LAYOUT)
+
+    def test_rediscovers_offsets_after_patch(self):
+        self.check(0x48, AreaLayout(0x630, 0x798, 0x7A8, 0x988))
+
+    def test_command_saves_png(self):
+        with (fake_game() as (game, expected), Memory(game.pid) as mem,
+              tempfile.TemporaryDirectory() as folder):
+            with contextlib.redirect_stdout(io.StringIO()):
+                path = snapshot(psutil.Process(game.pid), Path(folder) / "mapa é",
+                                offsets_for(mem, expected))
+                with self.assertRaisesRegex(GameError, "offset_scan"):
+                    snapshot(psutil.Process(game.pid), Path(folder), KnownOffsets(Build(0, 0), LAYOUT))
+            self.assertIsNotNone(cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR))
+
+
+class OverlayTest(unittest.TestCase):
+    def send(self, game, command: str) -> dict:
+        game.stdin.write(command + "\n")
+        game.stdin.flush()
+        return json.loads(game.stdout.readline())
+
+    def test_finds_large_map_center(self):
+        with fake_game() as (game, expected), Memory(game.pid) as mem:
+            large_map = search(mem, LAYOUT, want_area=False).large_map
+            self.assertEqual(large_map, expected["large_map"])
+            center = map_center(read_chain(mem, large_map), 1920, 1129)
+            np.testing.assert_allclose(center, (959.65, 544.5), atol=0.01)
+            # Arrastado com as setas: valores medidos no jogo, em pixels da tela.
+            self.send(game, "pan 129.18 -254.78")
+            center = map_center(read_chain(mem, large_map), 1920, 1129)
+            np.testing.assert_allclose(center, (1088.83, 289.72), atol=0.01)
+
+    def test_map_is_open_only_when_game_shows_it(self):
+        with fake_game() as (game, expected), Memory(game.pid) as mem:
+            large_map = search(mem, LAYOUT, want_area=False).large_map
+            states = [is_open(read_chain(mem, large_map))]
+            for _ in range(3):
+                self.send(game, "toggle")
+                states.append(is_open(read_chain(mem, large_map)))
+            self.assertEqual(states, [False, True, False, True])
+            self.assertFalse(is_open([]))
+
+    def test_follows_player_to_new_area(self):
+        with fake_game() as (game, _), Memory(game.pid) as mem:
+            found = search(mem, LAYOUT, want_map=False).located
+            self.assertEqual(follow(mem, LAYOUT, [], found.player), found)
+            expected = self.send(game, "move")
+            moved = follow(mem, LAYOUT, [found.area], found.player)
+            self.assertEqual((moved.area, moved.player), (expected["area"], expected["player"]))
+
+    @contextlib.contextmanager
+    def tracking(self, mem: Memory, game, offsets: KnownOffsets):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        memory = DoorMemory(Path(folder.name) / "doors.json")  # nunca a do usuário
+        with mock.patch("poe2mh.tracker.DoorMemory", return_value=memory):
+            tracker = Tracker(mem, psutil.Process(game.pid), offsets)
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            tracker.start()
+            try:
+                yield tracker, output
+            finally:
+                tracker.stop()
+
+    def wait(self, tracker: Tracker, condition, seconds: float) -> None:
+        deadline = time.monotonic() + seconds
+        while not condition():
+            self.assertIsNone(tracker.error)
+            self.assertLess(time.monotonic(), deadline)
+            time.sleep(0.01)
+
+    def check_changes(self, tracker: Tracker, game) -> None:
+        """Troca de área e mapa recriado são acompanhados."""
+        second = self.send(game, "move")
+        self.wait(tracker, lambda: tracker.scene and tracker.scene.located.area == second["area"], 0.5)
+        third = self.send(game, "remap")
+        self.wait(tracker, lambda: tracker.map_element == third["large_map"], 0.5)
+        np.testing.assert_array_equal(tracker.scene.walkable > 0, np.flipud(make_grid()) > 0)
+
+    def test_known_offsets_open_fast(self):
+        with (fake_game() as (game, first), Memory(game.pid) as mem,
+              mock.patch("poe2mh.tracker.load_list", return_value=EXIT_LIST),
+              self.tracking(mem, game, offsets_for(mem, first)) as (tracker, _)):
+            self.wait(tracker, lambda: tracker.scene and tracker.map_element, 0.5)
+            self.wait(tracker, lambda: tracker.scene.exits == (exits.Place("The Red Vale", EXIT_CELL),), 0.5)
+            self.assertEqual(tracker.scene.points, (BOSS,))
+            self.send(game, "door")
+            self.wait(tracker, lambda: [item.name for item in tracker.scene.exits] == [DOOR.name]
+                      and np.allclose(tracker.scene.exits[0].cell, DOOR.cell), 2.5)
+            points = {item.name: item.cell for item in tracker.scene.points}
+            self.assertEqual(set(points), {"Boss", "Camp", "Parasite's Lair"})
+            np.testing.assert_allclose(points["Camp"], (20.5, 40.5), atol=0.01)
+            np.testing.assert_allclose(points["Parasite's Lair"], (50.5, 60.5), atol=0.01)
+            self.assertEqual(tracker.scene.located.area, first["area"])
+            self.assertEqual(tracker.map_element, first["large_map"])
+            self.check_changes(tracker, game)
+
+    def test_warns_when_offsets_are_outdated(self):
+        # Campos deslocados por um patch: o caminho antigo não leva a nada.
+        with (fake_game(0x48) as (game, first), Memory(game.pid) as mem,
+              mock.patch("poe2mh.tracker._PATIENCE_SECONDS", 0.2),
+              self.tracking(mem, game, offsets_for(mem, first, build=Build(1, 2))) as (tracker, output)):
+            self.assertFalse(tracker.needs_scan)
+            self.wait(tracker, lambda: tracker.needs_scan, 2)
+            time.sleep(0.2)
+            self.assertIsNone(tracker.scene)
+            self.assertEqual(output.getvalue().count("offset_scan"), 1)
+
+    def test_unknown_version_works_if_offsets_still_hold(self):
+        with (fake_game() as (game, first), Memory(game.pid) as mem,
+              mock.patch("poe2mh.tracker._PATIENCE_SECONDS", 0.2),
+              self.tracking(mem, game, offsets_for(mem, first, build=Build(1, 2))) as (tracker, output)):
+            self.wait(tracker, lambda: tracker.scene and tracker.map_element, 0.5)
+            time.sleep(0.4)
+            self.assertFalse(tracker.needs_scan)
+            self.assertNotIn("offset_scan", output.getvalue())
+
+    def test_warning_follows_tab_only_in_game(self):
+        toggle, down = TabToggle(), set()
+
+        def step(*keys, in_front=True):
+            down.clear()
+            down.update(keys)
+            return toggle.update(in_front, down.__contains__)
+
+        self.assertFalse(step())
+        self.assertTrue(step(window.VK_TAB))
+        self.assertTrue(step(window.VK_TAB))  # segurar a tecla não conta de novo
+        self.assertTrue(step())
+        self.assertTrue(step(window.VK_TAB, in_front=False))
+        self.assertTrue(step())
+        self.assertTrue(step(window.VK_TAB, window.VK_ALT))
+        self.assertTrue(step())
+        self.assertFalse(step(window.VK_TAB))
+
+
+class ExitsTest(unittest.TestCase):
+    def test_finds_exit_by_official_name(self):
+        with fake_game() as (game, expected), Memory(game.pid) as mem:
+            info = exits.read_area_info(mem, expected["area"])
+            self.assertEqual(info, exits.AreaInfo("G1_4", "The Grelwood", ("Clearfell", "The Red Vale")))
+            tiles = exits.read_tiles(mem, read_terrain(mem, expected["terrain"]))
+            self.assertEqual(exits.tile_places(tiles, info, EXIT_LIST),
+                             ((exits.Place("The Red Vale", EXIT_CELL),), (BOSS,)))
+            self.assertEqual(exits.tile_places(tiles, info, {}), ((), ()))
+
+    def test_town_label_means_the_neighbor_town(self):
+        known_places = {"G3_14": {"a": "Town"}}
+        info = exits.AreaInfo("G3_14", "Utzaal", ("Ziggurat Encampment",), "Ziggurat Encampment")
+        self.assertEqual([item.name for item in exits.tile_places([("a", 1, 1)], info, known_places)[0]],
+                         ["Ziggurat Encampment"])
+        # Sem cidade vizinha, continua um ponto comum.
+        self.assertEqual([item.name for item in exits.tile_places(
+            [("a", 1, 1)], replace(info, town=""), known_places)[1]], ["Town"])
+
+    def test_matches_only_neighbors(self):
+        neighbors = ("Ogham Manor", "Clearfell", "Clearfell Encampment")
+        for label, name in (("Oghams Manor", "Ogham Manor"), ("clearfell encampment", "Clearfell Encampment"),
+                            ("Clearfell", "Clearfell"), ("The Corpse Tree (waypoint)", ""), ("Stairs Up", "")):
+            self.assertEqual(exits.match_neighbor(label, neighbors), name)
+
+    def test_merges_pieces_of_the_same_exit(self):
+        a, b, far = (exits.Place("A", cell) for cell in ((10, 10), (40, 10), (500, 10)))
+        other = exits.Place("B", (10, 10))
+        self.assertEqual(exits.merge([a, b, far, other]), (a, far, other))
+
+    def test_doors_replace_estimates(self):
+        estimates = (exits.Place("A", (100, 100)), exits.Place("A", (2000, 100)), exits.Place("B", (100, 100)))
+        near, new = exits.Place("A", (214, 265)), exits.Place("C", (5, 5))
+        too_far = exits.Place("B", (900, 900))
+
+        def combine(*doors, is_open=True):
+            return set(exits.with_doors(estimates, [exits.Door(door, is_open) for door in doors]))
+
+        self.assertEqual(combine(near, new), {estimates[1], estimates[2], near, new})
+        self.assertEqual(combine(too_far), {*estimates, too_far})
+        # Porta fechada só corrige uma saída já conhecida.
+        self.assertEqual(combine(near, new, is_open=False), {estimates[1], estimates[2], near})
+
+    def test_remembers_doors(self):
+        floor, piece = "floorx:0-y:0", "doorx:2-y:1"
+        tiles = [(piece if (x, y) == (3, 2) else floor, x, y) for y in range(5) for x in range(5)]
+        def seen(*doors, is_open=True):
+            return [exits.Door(door, is_open) for door in doors]
+
+        unique, repeated = exits.Place("A", (80.0, 50.0)), exits.Place("B", (5.0, 5.0))
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "data" / "doors.json"
+            DoorMemory(file).learn("G1", tiles, seen(unique))
+            DoorMemory(file).learn("G1", tiles, seen(repeated))  # outra visita soma, não apaga
+            memory = DoorMemory(file)
+            self.assertEqual(memory.recall("G1", tiles), (repeated, unique))  # mesmo mapa: posição exata
+            memory.learn("G1", tiles, seen(repeated, is_open=False))
+            self.assertEqual(memory.recall("G1", tiles), (unique,))
+            self.assertEqual(memory.recall("G2", tiles), ())
+            # Mapa sorteado de novo: só serve a peça que não se repete.
+            other = [(piece if (x, y) == (1, 4) else floor, x, y) for y in range(5) for x in range(5)]
+            self.assertEqual(memory.recall("G1", other), (exits.Place("A", (1.5 * 23, 4.5 * 23)),))
+            # Aprender o mapa novo não esquece as peças do antigo.
+            memory.learn("G1", other, seen(repeated))
+            self.assertEqual(DoorMemory(file).recall("G1", tiles), (exits.Place("A", (3.5 * 23, 2.5 * 23)),))
+            file.write_text('{"G1": 3}', encoding="utf-8")
+            self.assertEqual(DoorMemory(file).recall("G1", tiles), ())
+
+    def test_bad_list_is_ignored(self):
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "list.txt"
+            self.assertEqual(exits.load_list(file), {})
+            for text in ("{", "[]", '{"G1_4": 3}'):
+                file.write_text(text, encoding="utf-8")
+                self.assertEqual(exits.load_list(file), {})
+
+    def test_marker_lands_on_the_drawn_map(self):
+        walkable = np.zeros((400, 400), dtype=np.uint8)
+        walkable[200:203, 250:253] = 255
+        center = (500.0, 300.0)
+        layer = build_layer(walkable, 0.83, (800, 600), (200, 150), center)
+        at = layer.place((200, 150), center, 0.83)
+        ys, xs = np.nonzero(layer.alpha > 50)
+        np.testing.assert_allclose(to_screen((251, 201), (200, 150), center, 0.83),
+                                   (xs.mean() + at.x, ys.mean() + at.y), atol=1.5)
+
+
+class OffsetScanTest(unittest.TestCase):
+    def analyse(self, mem: Memory, expected: dict, started: int, old: KnownOffsets) -> KnownOffsets:
+        module = replace(mem.module(), data=((expected["static"], 0x100),))
+        return analyse(mem, module, started, old, search(mem, old.layout))
+
+    def test_finds_shifted_offsets_then_confirms_after_restart(self):
+        unknown = KnownOffsets(Build(1, 2), LAYOUT, (StatePath(0x1000, 0x10, 0x20),), True, 1)
+        with fake_game(0x48) as (game, expected), Memory(game.pid) as mem:
+            right = StatePath(expected["static"] + 0x48 - mem.module().base, 0x2D8, 0x350)
+            new = self.analyse(mem, expected, 100, unknown)
+            self.assertEqual(new.paths, (right,))
+            self.assertEqual(new.layout, AreaLayout(0x630, 0x798, 0x7A8, 0x988))
+            self.assertEqual(new.build, Build.of(mem.module()))
+            self.assertFalse(new.confirmed)
+
+            # Rodar de novo no mesmo processo não prova nada.
+            self.assertFalse(self.analyse(mem, expected, 100, new).confirmed)
+
+            # Em outro processo, confirma o que sobreviveu e descarta o resto.
+            wrong = replace(right, area=right.area + 8)
+            again = self.analyse(mem, expected, 200, replace(new, paths=(wrong, right)))
+            self.assertTrue(again.confirmed)
+            self.assertEqual(again.paths, (right,))
+
+            # Se nada sobreviveu, recomeça sem confirmação.
+            restarted = self.analyse(mem, expected, 300, replace(again, paths=(wrong,)))
+            self.assertFalse(restarted.confirmed)
+            self.assertEqual(restarted.paths, (right,))
+
+    def test_file_round_trip_and_bad_file(self):
+        offsets = KnownOffsets(Build(1, 2), LAYOUT, (StatePath(-0x10, 1, 2), StatePath(3, 4, 5)), True, 7)
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "offsets.json"
+            known.save(offsets, file)
+            self.assertEqual(known.load(file), offsets)
+            file.write_text("{}", encoding="utf-8")
+            with self.assertRaises(GameError):
+                known.load(file)
+
+    def test_shipped_file_is_valid(self):
+        known.load()
+
+    def test_failed_scan_writes_nothing(self):
+        with fake_game() as (game, _), tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "offsets.json"
+            known.save(KnownOffsets(Build(1, 2), LAYOUT), file)
+            before = file.read_bytes()
+            # Os dados do python.exe não levam ao estado do jogo simulado: não há caminho fixo.
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                self.assertFalse(run_scan(psutil.Process(game.pid), file, dry_run=False))
+            self.assertIn("FALHA", output.getvalue())
+            self.assertEqual(file.read_bytes(), before)
+
+
+class RenderTest(unittest.TestCase):
+    def test_outline_is_the_floor_next_to_walls(self):
+        floor = np.full((9, 9), 255, dtype=np.uint8)
+        floor[4, 4] = 0
+        expected = np.zeros((9, 9), dtype=bool)
+        expected[[0, -1], :] = expected[:, [0, -1]] = expected[3:6, 3:6] = True
+        expected[4, 4] = False
+        np.testing.assert_array_equal(outline(floor, 1) > 0, expected)
+
+    def test_layer_keeps_player_cell_at_center(self):
+        walkable = np.zeros((400, 400), dtype=np.uint8)
+        walkable[100:300, 150:350] = 255
+        center = (399.6, 280.5)
+        layer = build_layer(walkable, 0.83, (800, 600), (200, 150), center)
+        self.assertAlmostEqual(layer.place((200, 150), center, 0.83).slack, 1, delta=0.02)
+
+        for cell, scale in (((200, 150), 0.83), ((260, 170), 0.83), ((260, 170), 1.1), ((200, 150), 0.6)):
+            at = layer.place(cell, center, scale)
+            # O canto da sala aparece onde a projeção manda, mesmo com a camada esticada.
+            corner = np.array(center) + axes(scale) @ np.subtract((150, 100), cell)
+            x, y = np.rint((corner - (at.x, at.y)) / at.ratio).astype(int)
+            self.assertGreater(layer.alpha[y - 2:y + 3, x - 2:x + 3].max(), 100)
+
+        # A folga cai ao andar e fica negativa quando a camada deixa de cobrir a tela.
+        slacks = [layer.place((200 + i, 150), center, 0.83).slack for i in (0, 100, 200, 600)]
+        self.assertEqual(slacks, sorted(slacks, reverse=True))
+        self.assertTrue(slacks[1] > 0 > slacks[3])
+
+    def test_alpha_png_round_trip(self):
+        alpha = np.arange(256, dtype=np.uint8).reshape(8, 32)
+        png = encode_alpha_png(alpha, (10, 20, 30), 1.0)
+        decoded = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_UNCHANGED)
+        np.testing.assert_array_equal(decoded[..., 3], alpha)
+        self.assertEqual(decoded[0, 31, :3].tolist(), [30, 20, 10])
+
+    def test_projection_matches_game_directions(self):
+        matrix = projection(100, 50)
+        origin, plus_x, plus_y = (matrix @ (*p, 1) for p in ((0, 0), (1, 0), (0, 1)))
+        self.assertTrue(plus_x[0] > origin[0] and plus_x[1] < origin[1])  # direita e acima
+        self.assertTrue(plus_y[0] < origin[0] and plus_y[1] < origin[1])  # esquerda e acima
+
+    def test_player_marker_and_size_limit(self):
+        grid = np.full((300, 2000), 5, dtype=np.uint8)
+        image = render_map(grid, (1000, 150), max_side=500)
+        self.assertLessEqual(max(image.shape), 500)
+        scale = 500 / (2300 * np.cos(np.radians(38.7)))
+        x, y = projection(2000, 300, scale) @ (1000, 150, 1)
+        np.testing.assert_array_equal(image[round(y), round(x)], PLAYER)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,114 @@
+# Requisitos do POE2MH
+
+O que o maphack deve fazer. Itens novos ou alterados entram aqui antes do código.
+
+Ao detalhar uma funcionalidade nova, consulte se já existe algo similar no projeto C# em `C:\DEV\workspaceClaude\PoE2-MapRadar`. Ele é só referência: o que existe lá não vira requisito daqui sem confirmação do usuário.
+
+**Status:** Pendente · Em validação (feito, falta confirmar no jogo) · Concluído
+
+## Objetivo
+
+Mostrar o mapa completo da área do Path of Exile 2, inclusive o que não foi explorado, como o maphack do Diablo 2.
+
+## Etapa 1: ler o mapa
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-01 | Encontrar o Path of Exile 2 que está rodando e avisar se não houver nenhum. | Concluído |
+| RF-02 | Ler o jogo em execução com os offsets conhecidos. Redescobrir os da área é papel do `offset_scan` (RF-14). | Concluído |
+| RF-03 | Ler o mapa completo da área atual, explorado ou não. | Concluído |
+| RF-04 | Identificar a posição do jogador no mapa. | Concluído |
+| RF-05 | Salvar o mapa em PNG, na projeção do mapa do jogo, com paredes, chão e jogador. | Concluído |
+
+**Aceite:** com o jogo aberto em uma área, `python -m poe2mh png` gera um PNG cujo traçado e posição do jogador batem com o mapa do jogo. Validar em pelo menos duas áreas.
+
+## Etapa 2: mapa sobre o jogo
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-06 | Desenhar o mapa completo sobre o mapa grande do próprio jogo, alinhado a ele. | Concluído |
+| RF-07 | Aparecer quando o mapa do jogo é aberto e sumir quando ele é fechado, lendo esse estado do próprio jogo, sem contar teclas. | Concluído |
+| RF-08 | Desenhar somente os traçados (paredes): sem chão, jogador ou monstros. Saídas e pontos importantes entraram depois (RF-17 e RF-18). | Concluído |
+| RF-09 | Acompanhar o movimento do jogador e o zoom do mapa do jogo. | Concluído |
+| RF-10 | Carregar o novo mapa sozinho ao trocar de área. | Concluído |
+| RF-11 | Aparecer só com o jogo em primeiro plano, sem roubar o foco nem interceptar o mouse. | Concluído |
+| RF-12 | Trocar de mapa rápido: o novo aparece em até 0,5 s depois que o jogo termina de carregar a área, sem travar o desenho. | Concluído |
+
+RF-09 a RF-11 não foram pedidos literalmente: são o necessário para RF-06 e RF-07 funcionarem durante o jogo.
+
+O usuário confirmou RF-06 a RF-11 no jogo em 15/12/2026 e pediu mais velocidade na troca de área (RF-12; o limite de 0,5 s foi proposto por nós).
+
+RF-07 foi refeito em 15/12/2026 e confirmado pelo usuário no jogo: o usuário viu o overlay invertido em relação ao mapa do jogo, porque o estado era deduzido do Tab.
+
+**Aceite:** com `python -m poe2mh` rodando, apertar Tab mostra os traçados coincidindo com o mapa do jogo, e apertar de novo os esconde. O alinhamento se mantém ao andar, ao mudar o zoom e depois de trocar de área.
+
+## Etapa 3: offsets fixos
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-13 | Abrir pronto em até 0,5 s quando os offsets da versão do jogo são conhecidos, sem varrer a memória. | Concluído |
+| RF-14 | Ter um programa separado, `offset_scan`, que encontra, valida e grava os offsets depois de um patch. | Concluído |
+| RF-15 | Se os offsets não levarem ao mapa, só avisar que é preciso rodar o `offset_scan`: no console e, ao apertar Tab, na tela. O maphack não busca nem grava offsets sozinho. | Concluído |
+
+**Aceite:** os offsets gravados continuam valendo depois de trocar de área e de reiniciar o jogo.
+
+RF-15 (decisão do usuário em 15/12/2026, no lugar da busca completa automática) e a redescoberta de offsets do RF-14 só foram testados com o jogo simulado. O usuário deu o RF-15 por concluído em 15/12/2026; conferir os dois no próximo patch.
+
+## Etapa 4: mapa arrastado
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-16 | Acompanhar o mapa do jogo quando ele é arrastado com as setas do teclado, inclusive quando ele volta a se centralizar. | Concluído |
+
+**Aceite:** com o mapa aberto, segurar qualquer seta move os traçados junto com o mapa do jogo, sem desalinhar.
+
+## Etapa 5: saídas
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-17 | Marcar no mapa as saídas para outras áreas, com o nome da área de destino em cima, mesmo as distantes. Sem rotas até elas. | Concluído |
+
+**Aceite:** ao entrar em uma área da campanha e abrir o mapa, as saídas aparecem no lugar certo, com o nome que o jogo usa.
+
+O jogo só carrega a porta quando o jogador chega perto. Antes disso, o ponto é uma estimativa que pode errar alguns blocos do terreno, ou a saída ainda não aparece, se faltar na lista da comunidade. Ao carregar, vale a posição exata da porta, que fica lembrada para as próximas visitas. Portas desativadas pelo jogo só corrigem a posição de uma saída já conhecida; sozinhas, não são marcadas.
+
+## Etapa 6: pontos importantes
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-18 | Marcar no mapa os chefes e pontos importantes da área (baús, altares, missões, escadas), com o nome em cima e em cor diferente das saídas. | Concluído |
+
+**Aceite:** ao entrar em uma área que esteja na lista da comunidade e abrir o mapa, os pontos dela aparecem no lugar certo.
+
+Os nomes são os da lista da comunidade, em inglês e às vezes com a recompensa. Ela não separa chefes de outros pontos, então todos têm a mesma cor. Pontos já concluídos continuam marcados.
+
+O usuário deu RF-17 e RF-18 por concluídos em 15/12/2026.
+
+**Limitações conhecidas:**
+
+- Um ponto dentro de uma sala isolada é marcado na sala, não na entrada dela (Gnawing Alcove, em Apex of Filth).
+- Fora das áreas da lista, como cidades e a maioria dos mapas de endgame, não há pontos importantes, e as saídas só aparecem de perto ou se já foram vistas.
+- Chefes que faltam na lista não são marcados.
+- Ainda não visto no jogo: Temple of Kopec aparecer em Ziggurat Encampment quando a porta for ativada.
+
+## Restrições
+
+| ID | Restrição |
+|---|---|
+| RN-01 | Python, com pyMeow para o overlay. |
+| RN-02 | Somente leitura: não escreve na memória, não injeta código e não envia comandos ao jogo. |
+
+## Propostas
+
+Ainda **não confirmadas**. Não implementar sem confirmação.
+
+| ID | Proposta |
+|---|---|
+| P-05 | Monstros por raridade. |
+
+P-01 a P-04 viraram RF-06, RF-07, RF-09 e RF-10; P-06 virou RF-17, sem as rotas; P-07 virou RF-16. RF-18 foi pedido pelo usuário em 15/12/2026.
+
+## Em aberto
+
+- Cor e espessura dos traçados: o usuário deve poder mudar?
+- O que mostrar além de saídas e pontos importantes: monstros, itens?
