@@ -271,6 +271,12 @@ class ExitsTest(unittest.TestCase):
             file.write_text('{"G1": 3}', encoding="utf-8")
             self.assertEqual(DoorMemory(file).recall("G1", tiles), ())
 
+    def test_extra_points_add_to_the_list(self):
+        known_list = {"A": {"x": "1", "y": "2"}, "B": {"z": "3"}}
+        combined = exits.combine(known_list, {"A": {"y": "novo"}, "C": {"w": "4"}})
+        self.assertEqual(combined, {"A": {"x": "1", "y": "novo"}, "B": {"z": "3"}, "C": {"w": "4"}})
+        self.assertIn("G3_4", exits.load_list(exits.EXTRA_FILE))
+
     def test_bad_list_is_ignored(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "list.txt"

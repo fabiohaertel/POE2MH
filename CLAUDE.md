@@ -69,6 +69,7 @@ Windows x64, Python 3.11.
 | `poe2mh/entities.py` | entidades, componentes e `std::map` |
 | `poe2mh/player.py` | jogador, área atual, troca de área e redescoberta de offsets |
 | `poe2mh/exits.py` | saídas e pontos importantes: peças do terreno e, quando carregadas, as entidades |
+| `poe2mh/extra_points.json` | pontos nossos que faltam na lista da comunidade, no mesmo formato; editável à mão |
 | `poe2mh/door_memory.py` | lembra as portas já vistas, em `data/doors.json` (fora do git, pode apagar) |
 | `data/important_tgt_files.txt` | a lista da comunidade; fora do git, ver abaixo |
 | `poe2mh/ui.py` | mapa grande do jogo: centro e zoom |
@@ -117,7 +118,7 @@ Se os offsets não levarem ao mapa em 3 s, o overlay só avisa para rodar o `off
 
 ## Lista de saídas e pontos importantes
 
-`data/important_tgt_files.txt` diz que peça do terreno fica em cada lugar. É do plugin Radar do [GameHelper2](https://github.com/Gordin/GameHelper2) (Gordin e Lafko) e, como no projeto C#, não vai para o git. O maphack não acessa a internet: para atualizá-la, baixe de novo de `https://raw.githubusercontent.com/Gordin/GameHelper2/main/Plugins/Radar/important_tgt_files.txt`. Sem ela, as saídas só aparecem quando o jogo carrega a porta, e os pontos importantes não aparecem.
+`data/important_tgt_files.txt` diz que peça do terreno fica em cada lugar. É do plugin Radar do [GameHelper2](https://github.com/Gordin/GameHelper2) (Gordin e Lafko) e, como no projeto C#, não vai para o git. O maphack não acessa a internet: para atualizá-la, baixe de novo de `https://raw.githubusercontent.com/Gordin/GameHelper2/main/Plugins/Radar/important_tgt_files.txt`. Sem ela, as saídas só aparecem quando o jogo carrega a porta, e só aparecem os pontos de `extra_points.json`.
 
 É saída o que a lista chama pelo nome de uma área vizinha segundo o jogo; o resto é ponto importante. A lista não separa chefes de outros pontos. As chaves `entity:` (caminhos de entidade) e `minimap:` (código do ícone) vêm da posição da entidade; os blocos `*` e `Sanctum*` são ignorados. Em 15/12/2026 as saídas cobriam 108 de 159 ligações das áreas listadas; parte do resto não tem porta (waypoint, barco).
 

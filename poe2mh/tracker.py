@@ -13,8 +13,8 @@ import numpy as np
 import psutil
 
 from .door_memory import DoorMemory, still_open
-from .exits import (AreaInfo, Door, EntityFinder, Place, entity_labels, load_list, read_area_info, read_tiles,
-                    tile_places, with_doors)
+from .exits import (EXTRA_FILE, AreaInfo, Door, EntityFinder, Place, combine, entity_labels, load_list,
+                    merge, read_area_info, read_tiles, tile_places, with_doors)
 from .game_state import current_area, current_large_map
 from .known import KnownOffsets
 from .memory import Memory
@@ -76,7 +76,8 @@ class Tracker(threading.Thread):
         self._exit_list = load_list()
         if not self._exit_list:
             print("Sem data/important_tgt_files.txt: as saídas só aparecem ao chegar perto, "
-                  "e os pontos importantes não aparecem.")
+                  "e quase nenhum ponto importante aparece.")
+        self._exit_list = combine(self._exit_list, load_list(EXTRA_FILE))
 
     def stop(self) -> None:
         self._stop_event.set()
@@ -152,7 +153,7 @@ class Tracker(threading.Thread):
             self._memory.learn(self._info.id, self._tiles, doors)
         remembered = [Door(item, True) for item in still_open(self._remembered, doors)]
         exits = with_doors(with_doors(self._estimates, remembered), doors)
-        points = (*self._tile_points, *self._entity_points.values())
+        points = merge([*self._entity_points.values(), *self._tile_points])  # a entidade corrige a estimativa
         if (exits, points) == (self.scene.exits, self.scene.points):
             return
         for title, new, old in (("Saídas", exits, self.scene.exits), ("Pontos", points, self.scene.points)):

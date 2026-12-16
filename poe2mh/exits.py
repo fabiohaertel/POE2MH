@@ -24,6 +24,7 @@ from .player import Located, read_position
 from .terrain import Terrain
 
 LIST_FILE = Path(__file__).resolve().parent.parent / "data" / "important_tgt_files.txt"
+EXTRA_FILE = Path(__file__).resolve().parent / "extra_points.json"  # pontos nossos, no mesmo formato
 _MAX_LINKS = 64
 _SAME_EXIT_CELLS = 4 * O.CELLS_PER_TILE  # a lista pode ter duas peças da mesma saída
 
@@ -65,6 +66,11 @@ def load_list(path: Path = LIST_FILE) -> dict[str, dict[str, str]]:
         return {area: dict(tiles) for area, tiles in data.items()}
     except (OSError, ValueError, TypeError, AttributeError):
         return {}
+
+
+def combine(known: dict[str, dict[str, str]], extra: dict[str, dict[str, str]]) -> dict[str, dict[str, str]]:
+    """Soma duas listas; na mesma chave, vale a segunda."""
+    return {area: {**known.get(area, {}), **extra.get(area, {})} for area in {**known, **extra}}
 
 
 def _id_and_name(mem: Memory, row: int) -> tuple[str, str]:

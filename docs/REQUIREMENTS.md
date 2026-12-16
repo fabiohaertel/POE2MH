@@ -90,6 +90,22 @@ O usuário deu RF-17 e RF-18 por concluídos em 15/12/2026.
 - Chefes que faltam na lista não são marcados.
 - Ainda não visto no jogo: Temple of Kopec aparecer em Ziggurat Encampment quando a porta for ativada.
 
+## Etapa 7: pontos próprios
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-19 | Marcar pontos que faltam na lista da comunidade, guardados em uma lista do projeto. Enquanto não se sabe o que são, levam um nome genérico ("Ponto 1"). | Em validação |
+
+Pedido pelo usuário em 15/12/2026 para The Venom Crypts (`G3_4`). Trocar os nomes quando ele disser o que há em cada um:
+
+| Marca | Lugar | Suspeita |
+|---|---|---|
+| Ponto 1 | sala com o ícone `SecretRoomMinimapIcon` | Priesthood Crypt |
+| Corpse-snake Venom (Permanent Bonus) (era Ponto 2) | baú `SnakeLadyPotionChest`; até ele carregar, estimativa na ponta da peça `Machinarium_Entrance_01` | identificado pelo usuário em 15/12/2026: venom da missão The Slithering Dead |
+| saída Jungle Ruins | centro da mesma peça | segunda saída da área, ao lado do venom; conferida com a porta do jogo |
+| (removido, era Ponto 3) | sala fechada com sarcófago | o arco quebrável que a indicava também existe em outras salas, como a do venom |
+| Vaal Beacon (era Ponto 4) | peça `WaygateDeviceVaalInterior` | identificado pelo usuário em 15/12/2026; o pedestal `IncursionPedestalEncounter` fica no centro da peça |
+
 ## Restrições
 
 | ID | Restrição |
