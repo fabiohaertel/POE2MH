@@ -37,7 +37,6 @@ Rode na raiz do projeto:
 ```powershell
 python -m pip install -r requirements.txt
 python -m poe2mh              # overlay: mapa completo sobre o mapa do jogo (Tab)
-python -m poe2mh png          # salva o mapa da área atual em output/
 python -m offset_scan         # depois de um patch: acha e grava os offsets em offsets.json
 python -m unittest -v         # testes; não precisam do jogo
 ```
@@ -51,7 +50,7 @@ Windows x64, Python 3.11.
 | `ctypes` (padrão) | abrir o processo e ler a memória |
 | `psutil` | achar o processo e o executável |
 | `numpy` | varredura da memória e grade de células |
-| `opencv-python` | contorno, projeção isométrica e PNG |
+| `opencv-python` | contorno e projeção isométrica |
 | `pyMeow` | overlay: janela transparente e textura do mapa |
 
 ## Código
@@ -73,14 +72,14 @@ Windows x64, Python 3.11.
 | `poe2mh/door_memory.py` | lembra as portas já vistas, em `data/doors.json` (fora do git, pode apagar) |
 | `data/important_tgt_files.txt` | a lista da comunidade; fora do git, ver abaixo |
 | `poe2mh/ui.py` | mapa grande do jogo: centro e zoom |
-| `poe2mh/render.py` | PNG do mapa e camada de traçados do overlay |
+| `poe2mh/render.py` | camada de traçados do overlay |
 | `poe2mh/tracker.py` | thread que mantém o mapa e o elemento de interface atualizados |
 | `poe2mh/window.py` | janelas, foco e teclas do Windows |
 | `poe2mh/overlay.py` | laço de desenho |
 | `poe2mh/__main__.py` | linha de comando |
 | `tests/fake_game.py` | processo que imita as estruturas do jogo |
 
-Fluxo: processo → caminho fixo → área atual → jogador e terreno → grade → PNG ou overlay.
+Fluxo: processo → caminho fixo → área atual → jogador e terreno → grade → overlay.
 
 No overlay há dois ritmos. Não misture: trabalho lento na thread errada volta a atrasar a troca de área ou a travar o desenho.
 

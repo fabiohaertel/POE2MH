@@ -17,14 +17,13 @@ import psutil
 from offset_scan.__main__ import analyse
 from offset_scan.__main__ import run as run_scan
 from poe2mh import exits, known, window
-from poe2mh.__main__ import snapshot
 from poe2mh.door_memory import DoorMemory
 from poe2mh.known import Build, KnownOffsets, StatePath
 from poe2mh.memory import GameError, Memory
 from poe2mh.offsets import AreaLayout
 from poe2mh.overlay import TabToggle
 from poe2mh.player import follow
-from poe2mh.render import PLAYER, axes, build_layer, encode_alpha_png, outline, projection, render_map, to_screen
+from poe2mh.render import axes, build_layer, encode_alpha_png, outline, to_screen
 from poe2mh.search import search
 from poe2mh.terrain import read_grid, read_terrain
 from poe2mh.tracker import Tracker
@@ -82,17 +81,6 @@ class SnapshotTest(unittest.TestCase):
 
     def test_rediscovers_offsets_after_patch(self):
         self.check(0x48, AreaLayout(0x630, 0x798, 0x7A8, 0x988))
-
-    def test_command_saves_png(self):
-        with (fake_game() as (game, expected), Memory(game.pid) as mem,
-              tempfile.TemporaryDirectory() as folder):
-            with contextlib.redirect_stdout(io.StringIO()):
-                path = snapshot(psutil.Process(game.pid), Path(folder) / "mapa é",
-                                offsets_for(mem, expected))
-                with self.assertRaisesRegex(GameError, "offset_scan"):
-                    snapshot(psutil.Process(game.pid), Path(folder), KnownOffsets(Build(0, 0), LAYOUT))
-            self.assertIsNotNone(cv2.imdecode(np.fromfile(path, np.uint8), cv2.IMREAD_COLOR))
-
 
 class OverlayTest(unittest.TestCase):
     def send(self, game, command: str) -> dict:
@@ -392,18 +380,9 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(decoded[0, 31, :3].tolist(), [30, 20, 10])
 
     def test_projection_matches_game_directions(self):
-        matrix = projection(100, 50)
-        origin, plus_x, plus_y = (matrix @ (*p, 1) for p in ((0, 0), (1, 0), (0, 1)))
-        self.assertTrue(plus_x[0] > origin[0] and plus_x[1] < origin[1])  # direita e acima
-        self.assertTrue(plus_y[0] < origin[0] and plus_y[1] < origin[1])  # esquerda e acima
-
-    def test_player_marker_and_size_limit(self):
-        grid = np.full((300, 2000), 5, dtype=np.uint8)
-        image = render_map(grid, (1000, 150), max_side=500)
-        self.assertLessEqual(max(image.shape), 500)
-        scale = 500 / (2300 * np.cos(np.radians(38.7)))
-        x, y = projection(2000, 300, scale) @ (1000, 150, 1)
-        np.testing.assert_array_equal(image[round(y), round(x)], PLAYER)
+        plus_x, plus_y = axes(1.0) @ (1, 0), axes(1.0) @ (0, 1)
+        self.assertTrue(plus_x[0] > 0 and plus_x[1] < 0)  # direita e acima
+        self.assertTrue(plus_y[0] < 0 and plus_y[1] < 0)  # esquerda e acima
 
 
 if __name__ == "__main__":

@@ -16,7 +16,6 @@ Maphack do Path of Exile 2 em Python, no estilo do Diablo 2: lê na memória do 
 - **Saídas:** marcadas em amarelo, com o nome da área de destino, mesmo as distantes.
 - **Chefes e pontos importantes:** baús, altares, missões e escadas, marcados em vermelho-claro, com o nome.
 - **Troca de área rápida:** o novo mapa aparece em até 0,5 s depois que o jogo carrega a área.
-- **Mapa em PNG:** salva a área atual em um arquivo, com paredes, chão e a posição do jogador.
 - **Atualização após patches:** o `offset_scan` encontra e valida os novos endereços de memória.
 - **Somente leitura:** não escreve na memória, não injeta código e não envia comandos ao jogo.
 
@@ -50,7 +49,6 @@ Com o jogo aberto e o personagem em uma área:
 | Comando | O que faz |
 |---|---|
 | `python -m poe2mh` | Desenha sobre o mapa do jogo. Abra o mapa com Tab; Ctrl+C no terminal encerra. |
-| `python -m poe2mh png` | Salva o mapa da área atual em `output/`. |
 | `python -m offset_scan` | Atualiza os endereços de memória depois de um patch. |
 | `python -m unittest -v` | Roda os testes, sem precisar do jogo. |
 

@@ -1,21 +1,14 @@
-"""Transforma a grade de células em imagem, na projeção isométrica do mapa do jogo."""
+"""Transforma a grade de células na camada de traçados do overlay, na projeção isométrica do mapa do jogo."""
 
 import math
 import struct
 import zlib
 from dataclasses import dataclass
-from pathlib import Path
 
 import cv2
 import numpy as np
 
 from . import offsets as O
-
-# Cores do PNG da etapa 1, em BGR como o OpenCV espera.
-BACKGROUND = (18, 16, 14)
-FLOOR = (62, 52, 42)
-WALL = (190, 170, 120)
-PLAYER = (60, 90, 255)
 
 # Traçado do overlay.
 OUTLINE_RGB = (120, 200, 230)
@@ -37,47 +30,10 @@ def to_screen(cell: tuple[float, float], player: tuple[float, float], center: tu
     return float(x), float(y)
 
 
-def projection(width: int, height: int, scale: float = 1.0) -> np.ndarray:
-    """Matriz 2x3 que põe o mapa inteiro em coordenadas positivas."""
-    matrix = axes(scale)
-    return np.column_stack([matrix, (-height * matrix[0, 1], -(width + height) * matrix[1, 0])])
-
-
 def outline(walkable: np.ndarray, thickness: int) -> np.ndarray:
     """Células caminháveis a até `thickness` de uma parede. A borda da grade conta como parede."""
     kernel = np.ones((2 * thickness + 1, 2 * thickness + 1), dtype=np.uint8)
     return walkable - cv2.erode(walkable, kernel, borderType=cv2.BORDER_CONSTANT, borderValue=0)
-
-
-def render_map(grid: np.ndarray, player_cell: tuple[float, float], max_side: int = 4096) -> np.ndarray:
-    """Mapa inteiro em uma imagem, para salvar em PNG."""
-    height, width = grid.shape
-    span_x, span_y = axes(1.0)[0, 0] * (width + height), -axes(1.0)[1, 0] * (width + height)
-    scale = min(1.0, max_side / span_x)
-    size = (int(span_x * scale), int(span_y * scale))
-    matrix = projection(width, height, scale)
-
-    floor = (grid > 0).astype(np.uint8) * 255
-    # Contorno mais grosso quando a imagem encolhe, para não sumir.
-    walls = outline(floor, math.ceil(1 / scale))
-
-    image = np.full((size[1], size[0], 3), BACKGROUND, dtype=np.uint8)
-    for mask, color in ((floor, FLOOR), (walls, WALL)):
-        image[cv2.warpAffine(mask, matrix, size, flags=cv2.INTER_LINEAR) > 100] = color
-
-    x, y = matrix @ (*player_cell, 1.0)
-    center = (round(x), round(y))
-    cv2.circle(image, center, 10, PLAYER, 2, cv2.LINE_AA)
-    cv2.circle(image, center, 2, PLAYER, -1, cv2.LINE_AA)
-    return image
-
-
-def save_png(image: np.ndarray, path: Path) -> None:
-    ok, data = cv2.imencode(".png", image)
-    if not ok:
-        raise RuntimeError("Falha ao gerar o PNG.")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(data.tobytes())  # cv2.imwrite falha em caminhos com acento
 
 
 def encode_alpha_png(alpha: np.ndarray, rgb: tuple[int, int, int], opacity: float) -> bytes:

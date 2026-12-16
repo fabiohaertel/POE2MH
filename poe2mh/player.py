@@ -22,7 +22,6 @@ class Located:
     area: int
     player: int
     render: int  # componente que guarda a posição
-    player_path: str
     position: tuple[float, float, float]
     on_walkable_cell: bool
 
@@ -63,7 +62,7 @@ def _check(mem: Memory, terrain: Terrain, layout: AreaLayout) -> Located | None:
     if position is None:
         return None
     walkable = is_walkable(mem, terrain, position[0], position[1])
-    return Located(terrain, layout, area, player, render, entity.path, position, walkable)
+    return Located(terrain, layout, area, player, render, position, walkable)
 
 
 def _discover_layout(mem: Memory, terrain: Terrain, known: AreaLayout) -> AreaLayout | None:

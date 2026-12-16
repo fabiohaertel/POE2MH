@@ -18,9 +18,8 @@ Mostrar o mapa completo da área do Path of Exile 2, inclusive o que não foi ex
 | RF-02 | Ler o jogo em execução com os offsets conhecidos. Redescobrir os da área é papel do `offset_scan` (RF-14). | Concluído |
 | RF-03 | Ler o mapa completo da área atual, explorado ou não. | Concluído |
 | RF-04 | Identificar a posição do jogador no mapa. | Concluído |
-| RF-05 | Salvar o mapa em PNG, na projeção do mapa do jogo, com paredes, chão e jogador. | Concluído |
 
-**Aceite:** com o jogo aberto em uma área, `python -m poe2mh png` gera um PNG cujo traçado e posição do jogador batem com o mapa do jogo. Validar em pelo menos duas áreas.
+RF-05 (salvar o mapa em PNG) foi removido a pedido do usuário em 15/12/2026. A leitura do mapa passou a ser conferida no overlay (Etapa 2).
 
 ## Etapa 2: mapa sobre o jogo
 
