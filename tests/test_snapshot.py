@@ -277,6 +277,11 @@ class ExitsTest(unittest.TestCase):
         self.assertEqual(combined, {"A": {"x": "1", "y": "novo"}, "B": {"z": "3"}, "C": {"w": "4"}})
         self.assertIn("G3_4", exits.load_list(exits.EXTRA_FILE))
 
+    def test_extra_points_move_a_wrong_mark(self):
+        moved = exits.combine({"A": {"corner": "Shrine"}}, {"A": {"corner": "", "center": "Shrine"}})
+        points = exits.tile_places([("corner", 0, 0), ("center", 7, 7)], exits.AreaInfo("A", "Area", ()), moved)[1]
+        self.assertEqual(points, (exits.Place("Shrine", (7.5 * 23, 7.5 * 23)),))
+
     def test_bad_list_is_ignored(self):
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "list.txt"

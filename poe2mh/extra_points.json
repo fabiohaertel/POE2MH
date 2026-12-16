@@ -5,5 +5,10 @@
     "Metadata/Terrain/Dungeon/NextFeatures/Machinarium_Entrance_01.tdtx:0-y:1": "Corpse-snake Venom (Permanent Bonus)",
     "entity:Metadata/Chests/QuestChests/SnakePit/SnakeLadyPotionChest": "Corpse-snake Venom (Permanent Bonus)",
     "Metadata/Terrain/Leagues/Incursion/Tiles/Features/Waygates/WaygateDeviceVaalInterior.tdtx:1-y:1": "Vaal Beacon"
+  },
+  "G4_1_2": {
+    "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/GoblinCave/ShrineLandmark_01.tdtx:0-y:0": "",
+    "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/GoblinCave/ShrineLandmark_01.tdtx:7-y:7": "Shrine - No loot?",
+    "entity:Metadata/Terrain/Gallows/Act4/4_1_2/Objects/GoblinShrineCosmetic": "Shrine - No loot?"
   }
 }

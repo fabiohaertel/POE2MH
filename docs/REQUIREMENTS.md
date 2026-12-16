@@ -95,6 +95,7 @@ O usuário deu RF-17 e RF-18 por concluídos em 15/12/2026.
 | ID | Requisito | Status |
 |---|---|---|
 | RF-19 | Marcar pontos que faltam na lista da comunidade, guardados em uma lista do projeto. Enquanto não se sabe o que são, levam um nome genérico ("Ponto 1"). | Em validação |
+| RF-20 | Corrigir, na lista do projeto, pontos que a lista da comunidade marca no lugar errado. Caso a caso, sem regra geral. | Em validação |
 
 Pedido pelo usuário em 15/12/2026 para The Venom Crypts (`G3_4`). Trocar os nomes quando ele disser o que há em cada um:
 
@@ -105,6 +106,14 @@ Pedido pelo usuário em 15/12/2026 para The Venom Crypts (`G3_4`). Trocar os nom
 | saída Jungle Ruins | centro da mesma peça | segunda saída da área, ao lado do venom; conferida com a porta do jogo |
 | (removido, era Ponto 3) | sala fechada com sarcófago | o arco quebrável que a indicava também existe em outras salas, como a do venom |
 | Vaal Beacon (era Ponto 4) | peça `WaygateDeviceVaalInterior` | identificado pelo usuário em 15/12/2026; o pedestal `IncursionPedestalEncounter` fica no centro da peça |
+
+Correções (RF-20), pedidas pelo usuário em 16/12/2026:
+
+| Área | Ponto | Problema | Correção |
+|---|---|---|---|
+| Volcanic Warrens (`G4_1_2`) | Shrine - No loot? | a lista indica o canto (`x:0-y:0`) da peça `ShrineLandmark_01`, de 15 x 15 blocos, a cerca de 240 células do altar e fora do mapa | bloco central (`x:7-y:7`), a cerca de 27 células; ao carregar, a entidade `GoblinShrineCosmetic`, que fica no altar |
+
+Outras 97 das 373 peças da lista também são indicadas por `x:0-y:0`; nas peças grandes o erro pode se repetir. Não usar sempre o centro: pioraria os pontos em que a lista acertou o bloco.
 
 ## Restrições
 

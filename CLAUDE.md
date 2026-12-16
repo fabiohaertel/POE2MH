@@ -69,7 +69,7 @@ Windows x64, Python 3.11.
 | `poe2mh/entities.py` | entidades, componentes e `std::map` |
 | `poe2mh/player.py` | jogador, área atual, troca de área e redescoberta de offsets |
 | `poe2mh/exits.py` | saídas e pontos importantes: peças do terreno e, quando carregadas, as entidades |
-| `poe2mh/extra_points.json` | pontos nossos que faltam na lista da comunidade, no mesmo formato; editável à mão |
+| `poe2mh/extra_points.json` | pontos nossos que faltam na lista da comunidade ou a corrigem, no mesmo formato; nome vazio anula a chave dela; editável à mão |
 | `poe2mh/door_memory.py` | lembra as portas já vistas, em `data/doors.json` (fora do git, pode apagar) |
 | `data/important_tgt_files.txt` | a lista da comunidade; fora do git, ver abaixo |
 | `poe2mh/ui.py` | mapa grande do jogo: centro e zoom |

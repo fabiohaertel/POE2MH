@@ -14,7 +14,7 @@ Maphack do Path of Exile 2 em Python, no estilo do Diablo 2: lê na memória do 
 - **Mapa completo:** mostra os traçados da área inteira assim que você entra nela.
 - **Alinhado ao mapa do jogo:** acompanha o movimento do personagem, o zoom e o arrasto com as setas. Aparece e some junto com o mapa grande (Tab).
 - **Saídas:** marcadas em amarelo, com o nome da área de destino, mesmo as distantes.
-- **Chefes e pontos importantes:** baús, altares, missões e escadas, marcados em vermelho-claro, com o nome. Em The Venom Crypts, o venom da missão e o Vaal Beacon também são marcados, e um lugar ainda não identificado aparece como "Ponto 1".
+- **Chefes e pontos importantes:** baús, altares, missões e escadas, marcados em vermelho-claro, com o nome. Em The Venom Crypts, o venom da missão e o Vaal Beacon também são marcados, e um lugar ainda não identificado aparece como "Ponto 1". Em Volcanic Warrens, a posição do Shrine, errada na lista da comunidade, é corrigida.
 - **Troca de área rápida:** o novo mapa aparece em até 0,5 s depois que o jogo carrega a área.
 - **Atualização após patches:** o `offset_scan` encontra e valida os novos endereços de memória.
 - **Somente leitura:** não escreve na memória, não injeta código e não envia comandos ao jogo.
