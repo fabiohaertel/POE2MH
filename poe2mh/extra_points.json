@@ -27,5 +27,15 @@
     "Metadata/Terrain/Islands/Tiles/TwilightIsland/Feature/TwilightOverlook.tdtx:3-y:8": "",
     "Metadata/Terrain/Islands/Tiles/TwilightIsland/Feature/TwilightOverlook.tdt@x:2-y:9": "Bell (Rewards)",
     "entity:Metadata/Terrain/Gallows/Act4/4_8b/Objects/BellExalted": "Bell (Rewards)"
+  },
+  "G5_8_1": {
+    "Metadata/Terrain/Oriath/Graveyard/Features/Crypt_Transition_01.tdtx:4-y:8": "",
+    "Metadata/Terrain/Oriath/Graveyard/Features/Crypt_Transition_01.tdt@x:3-y:4": "Blighted Crypt"
+  },
+  "G5_11": {
+    "entity:Metadata/Terrain/Gallows/Act5/5_11/Objects/KeyBustDispenser1": "Bust 1",
+    "entity:Metadata/Terrain/Gallows/Act5/5_11/Objects/KeyBustDispenser2": "Bust 2",
+    "entity:Metadata/Terrain/Gallows/Act5/5_11/Objects/KeyBustDispenser3": "Bust 3",
+    "entity:Metadata/Terrain/Gallows/Act5/5_11/Objects/KeyBustDispenser4": "Bust 4"
   }
 }

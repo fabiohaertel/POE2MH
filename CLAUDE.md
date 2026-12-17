@@ -94,6 +94,7 @@ Se os offsets não levarem ao mapa em 3 s, o overlay só avisa para rodar o `off
 - **Somente leitura.** Abra o jogo só pelo `memory.py`. Não use `pyMeow.open_process`: ele pede acesso total, inclusive de escrita.
 - **Offsets só em `offsets.json` e `offsets.py`.** Não espalhe números pelo código. Não edite `offsets.json` à mão: use o `offset_scan`.
 - **Nada de confiar em leitura crua.** O jogo muda a memória durante a leitura: valide ponteiros, tamanhos e o dono do componente.
+- **Nunca faça commit nem push**, e não ofereça: o usuário cuida do git.
 - Identificadores em inglês; comentários, mensagens e documentos em português.
 
 ## Fatos que não são óbvios
