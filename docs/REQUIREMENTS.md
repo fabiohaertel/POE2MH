@@ -51,7 +51,7 @@ RF-07 foi refeito em 15/12/2026 e confirmado pelo usuário no jogo: o usuário v
 
 **Aceite:** os offsets gravados continuam valendo depois de trocar de área e de reiniciar o jogo.
 
-RF-15 (decisão do usuário em 15/12/2026, no lugar da busca completa automática) e a redescoberta de offsets do RF-14 só foram testados com o jogo simulado. O usuário deu o RF-15 por concluído em 15/12/2026; conferir os dois no próximo patch.
+RF-15 (decisão do usuário em 15/12/2026, no lugar da busca completa automática) e a redescoberta de offsets do RF-14 só foram testados com o jogo simulado. O usuário deu o RF-15 por concluído em 15/12/2026; conferir os dois no próximo patch. No patch de 16/12/2026 (versão `0x6b22295d`), o `offset_scan` achou os caminhos fixos novos e os confirmou depois de reiniciar o jogo, e o usuário deu a mudança de offsets por validada. Os offsets da área não mudaram, então a redescoberta deles segue testada só com o jogo simulado; o aviso do RF-15 não foi conferido nesse patch.
 
 ## Etapa 4: mapa arrastado
 

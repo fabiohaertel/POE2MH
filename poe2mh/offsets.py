@@ -3,7 +3,8 @@
 Os que sempre mudam ficam em offsets.json (ver known.py), gravados pelo `offset_scan`.
 
 Origem: projeto C# PoE2-MapRadar, em pasta separada (MapScan/AreaLayout.cs,
-LocalPlayer.cs, EntityReader.cs, TerrainFinder.cs e UiFinder.cs). Conferidos no jogo em 15/12/2026.
+LocalPlayer.cs, EntityReader.cs, TerrainFinder.cs e UiFinder.cs). Conferidos no jogo em 15/12/2026;
+continuaram valendo no patch de 16/12/2026.
 """
 
 from dataclasses import dataclass

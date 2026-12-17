@@ -1,12 +1,12 @@
 {
-  "build": {"timestamp": "0x6b20cc8c", "image_size": "0x53df000"},
+  "build": {"timestamp": "0x6b22295d", "image_size": "0x53e6000"},
   "confirmed": true,
-  "seen_process": 1797373607,
+  "seen_process": 1797471420,
   "area_layout": {"local_player": "0x5e8", "awake_map": "0x750", "sleeping_map": "0x760", "terrain": "0x940"},
   "paths": [
-    {"rva": "0x4a4f2b8", "area": "0x290", "ui": "0x308"},
-    {"rva": "0x4d3aea0", "area": "0x1a0", "ui": "0x698"},
-    {"rva": "0x4d3c410", "area": "0x1a0", "ui": "0x698"},
-    {"rva": "0x4d3c4b8", "area": "0x1a0", "ui": "0x698"}
+    {"rva": "0x4a562c8", "area": "0x290", "ui": "0x308"},
+    {"rva": "0x4d41f30", "area": "0x1a0", "ui": "0x698"},
+    {"rva": "0x4d434a0", "area": "0x1a0", "ui": "0x698"},
+    {"rva": "0x4d43548", "area": "0x1a0", "ui": "0x698"}
   ]
 }
