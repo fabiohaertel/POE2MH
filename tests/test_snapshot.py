@@ -229,6 +229,14 @@ class ExitsTest(unittest.TestCase):
                             ("Clearfell", "Clearfell"), ("The Corpse Tree (waypoint)", ""), ("Stairs Up", "")):
             self.assertEqual(exits.match_neighbor(label, neighbors), name)
 
+    def test_recognizes_permanent_rewards(self):
+        for name in ("Crowbell Arena (+2 Passive)", "Monkeee (Passive)", "Beira of the Rotten (10% Cold Res)",
+                     "The King in the Mists (30 Spirit + Spirit Gem Level 4)", "Candlemass (+20 Max Life)",
+                     "Corpse-snake Venom (Permanent Bonus)"):
+            self.assertTrue(exits.Place(name, (0, 0)).is_permanent, name)
+        for name in ("Elemental Offering (Res Ring)", "Bell Chest (Skill Gem Level 6)", "Bell (Rewards)", "Boss"):
+            self.assertFalse(exits.Place(name, (0, 0)).is_permanent, name)
+
     def test_merges_pieces_of_the_same_exit(self):
         a, b, far = (exits.Place("A", cell) for cell in ((10, 10), (40, 10), (500, 10)))
         other = exits.Place("B", (10, 10))

@@ -1,4 +1,19 @@
 {
+  "G1_2": {
+    "Metadata/Terrain/Woods/AreaTransitions/FallenTreeWoods_out.tdtx:2-y:1": "",
+    "Metadata/Terrain/Woods/AreaTransitions/FallenTreeWoods_out.tdt@x:0-y:1": "Mud Burrow"
+  },
+  "G1_4": {
+    "Metadata/Terrain/Woods/AreaTransitions/redvale_transition_02_oldforest.tdtx:2-y:4": "",
+    "Metadata/Terrain/Woods/AreaTransitions/redvale_transition_02_oldforest.tdt@x:1-y:5": "The Red Vale"
+  },
+  "G1_9": {
+    "Metadata/Terrain/Woods/GraveyardDungeons/Feature/Tomb_Landmark_01.tdtx:4-y:7": "",
+    "Metadata/Terrain/Woods/GraveyardDungeons/Feature/Tomb_Landmark_01.tdt@x:2-y:3": "Embattled Trove (Support Gem Level 1)"
+  },
+  "G2_6": {
+    "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/titan_valley_boss_01.tdtx:8-y:3": "Medallion (Permanent Bonus: Charm Slot)"
+  },
   "G3_4": {
     "entity:Metadata/Terrain/Gallows/Act3/3_4/Objects/SecretRoomMinimapIcon": "Ponto 1",
     "Metadata/Terrain/Dungeon/NextFeatures/Machinarium_Entrance_01.tdtx:1-y:1": "Jungle Ruins",
@@ -11,10 +26,24 @@
     "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/GoblinCave/ShrineLandmark_01.tdtx:7-y:7": "Shrine - No loot?",
     "entity:Metadata/Terrain/Gallows/Act4/4_1_2/Objects/GoblinShrineCosmetic": "Shrine - No loot?"
   },
+  "G4_3_1": {
+    "Metadata/Terrain/Islands/Tiles/TropicalIsland/Features/Shark_Arena_02.tdtx:6-y:9": "Boss - Shark (Permanent Bonus: Defences)"
+  },
+  "G4_4_1": {
+    "Metadata/Terrain/Islands/Tiles/CoralDungeon/Thickwall/CoralSinkhole/Arena/SudokuArena_03.tdtx:20-y:7": "Silent Hall (Permanent Bonus: 5% Mana)"
+  },
+  "G4_4_2": {
+    "Metadata/Terrain/Islands/Tiles/HallsOfTheDead/CaveWall/Halls_CaveWall_Hinekora_Door_01.tdtx:0-y:0": "3 Test Areas (Permanent Bonus: Attribute or Res)",
+    "Metadata/Terrain/Islands/Tiles/CoralDungeon/Thickwall/CoralSinkhole/Arena/YamaArena_01.tdtx:0-y:0": "Boss - Yama (+2 Passive)"
+  },
+  "G4_5_1": {
+    "Metadata/Terrain/Islands/Tiles/Prison/Features/dungeon_prison_chapel_01.tdtx:0-y:0": "Goddess of Justice - Need key (Permanent Bonus: Flasks)"
+  },
   "G4_5_2": {
     "Metadata/Terrain/Islands/Tiles/Prison/Features/LowerPrison/Maximumprison.tdtx:0-y:0": "",
     "Metadata/Terrain/Islands/Tiles/Prison/Features/LowerPrison/PrisonerArena01.tdtx:6-y:6": "Boss",
-    "entity:Metadata/Monsters/PrisonerBoss/BossRoomMinimapIcon": "Boss"
+    "entity:Metadata/Monsters/PrisonerBoss/BossRoomMinimapIcon": "Boss",
+    "Metadata/Terrain/Islands/Tiles/Prison/Features/dungeon_prison_chapel_01.tdtx:0-y:0": "Goddess of Justice - Need key (Permanent Bonus: Flasks)"
   },
   "G4_7": {
     "Metadata/Terrain/Islands/Tiles/Island/ShrikeIsland/ShrikeIslandArena.tdtx:0-y:0": "",
@@ -28,14 +57,36 @@
     "Metadata/Terrain/Islands/Tiles/TwilightIsland/Feature/TwilightOverlook.tdt@x:2-y:9": "Bell (Rewards)",
     "entity:Metadata/Terrain/Gallows/Act4/4_8b/Objects/BellExalted": "Bell (Rewards)"
   },
+  "G5_3_1": {
+    "Metadata/Terrain/Oriath/Cistern/Features/waterwheel_landmark.tdtx:4-y:7": "Waterwheel (+5% Max Life)"
+  },
+  "G5_4": {
+    "Metadata/Terrain/Oriath/DenOfPleasure/Features/Den_PleasureDaddy_02.tdtx:7-y:7": "Armando, the Showman (+2 Passive)"
+  },
+  "G5_6": {
+    "Metadata/Terrain/Oriath/Arena/Feature/ArenaArena_01.tdtx:4-y:7": "Thrax, Cyclops of Trarthus (+2 Passive)"
+  },
   "G5_8_1": {
     "Metadata/Terrain/Oriath/Graveyard/Features/Crypt_Transition_01.tdtx:4-y:8": "",
     "Metadata/Terrain/Oriath/Graveyard/Features/Crypt_Transition_01.tdt@x:3-y:4": "Blighted Crypt"
+  },
+  "G5_8_2": {
+    "Metadata/Terrain/Oriath/OriathCrypt/Feature/BlightCore01.tdtx:2-y:1": "Heart of the Blight (+40 Spirit)"
   },
   "G5_11": {
     "entity:Metadata/Terrain/Gallows/Act5/5_11/Objects/KeyBustDispenser1": "Bust 1",
     "entity:Metadata/Terrain/Gallows/Act5/5_11/Objects/KeyBustDispenser2": "Bust 2",
     "entity:Metadata/Terrain/Gallows/Act5/5_11/Objects/KeyBustDispenser3": "Bust 3",
     "entity:Metadata/Terrain/Gallows/Act5/5_11/Objects/KeyBustDispenser4": "Bust 4"
+  },
+  "G5_12": {
+    "Metadata/Terrain/Oriath/Tunnels/Feature/Tunnels_PrisonCell_01.tdtx:1-y:3": "",
+    "Metadata/Terrain/Oriath/Tunnels/Feature/Tunnels_PrisonCell_01.tdt@x:0-y:2": "Prison",
+    "entity:Metadata/Terrain/Gallows/Act5/5_12/Objects/PrisonMinimapIcon": "Prison",
+    "Metadata/Terrain/Oriath/Tunnels/Feature/Tunnels_CradleTransition_02.tdtx:4-y:5": "",
+    "Metadata/Terrain/Oriath/Tunnels/Feature/Tunnels_CradleTransition_02.tdt@x:3-y:4": "Cradle of the Nine"
+  },
+  "G6_5": {
+    "Metadata/Terrain/Nightmare/Countess/Feature/CountessTempleArena_03.tdtx:7-y:13": "Oriana, the Fractured (+2 Passive)"
   }
 }

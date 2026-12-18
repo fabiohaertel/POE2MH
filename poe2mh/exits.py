@@ -12,6 +12,7 @@ chefes, baús etc. Alguns deles a lista identifica por uma entidade, em vez de u
 import difflib
 import json
 import math
+import re
 import struct
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -38,6 +39,9 @@ _ENTITY, _ICON = "entity:", "minimap:"
 # comunidade não desfazem o espelho: em peças sem simetria, o bloco muda de lugar a cada sorteio.
 _UNTURNED = "@"
 
+# Como os nomes dos pontos indicam um bônus permanente ao personagem. "Res Ring" é só um item.
+_PERMANENT = re.compile(r"\bpassive\b|\d+ spirit\b|\d+% \w+ res\b|\bmax life\b|\bpermanent bonus\b", re.IGNORECASE)
+
 
 @dataclass(frozen=True)
 class Place:
@@ -45,6 +49,11 @@ class Place:
 
     name: str
     cell: tuple[float, float]
+
+    @property
+    def is_permanent(self) -> bool:
+        """Dá passiva, Spirit, resistência ou vida."""
+        return bool(_PERMANENT.search(self.name))
 
 
 @dataclass(frozen=True)

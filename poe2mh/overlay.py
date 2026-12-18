@@ -22,6 +22,7 @@ _WARNING_FONT = 24
 _LABEL_FONT = 18
 _EXIT_RGB = (255, 214, 92)
 _POINT_RGB = (255, 138, 128)
+_PERMANENT_RGB = (120, 255, 120)
 _MARKER_RADIUS = 5
 # A fonte embutida do pyMeow é ilegível neste tamanho.
 _FONT_FILE = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "segoeuib.ttf")
@@ -71,6 +72,7 @@ class Overlay:
         self._shade = pm.fade_color(self._black, 0.8)
         self._exit_color = pm.new_color(*_EXIT_RGB, 255)
         self._point_color = pm.new_color(*_POINT_RGB, 255)
+        self._permanent_color = pm.new_color(*_PERMANENT_RGB, 255)
         pm.load_font(_FONT_FILE, _FONT_ID)
         self._markers: list[tuple[str, float, float, dict]] = []  # nome, ponto da tela e cor
 
@@ -156,10 +158,12 @@ class Overlay:
         self._fit_window(rect)
         cell = (world[0] / O.WORLD_PER_CELL, world[1] / O.WORLD_PER_CELL)
         scale = map_scale(chain[0].zoom, height)
-        # As saídas por último, para ficarem por cima.
+        # As últimas ficam por cima.
+        groups = ((self._point_color, [item for item in scene.points if not item.is_permanent]),
+                  (self._permanent_color, [item for item in scene.points if item.is_permanent]),
+                  (self._exit_color, scene.exits))
         self._markers = [(item.name, *to_screen(item.cell, cell, center, scale), color)
-                         for places, color in ((scene.points, self._point_color), (scene.exits, self._exit_color))
-                         for item in places]
+                         for color, places in groups for item in places]
         return self._place_layer(scene.walkable, scale, (width, height), cell, center)
 
     def _place_layer(self, walkable, scale, screen, cell, center) -> Placement | None:

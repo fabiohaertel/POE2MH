@@ -79,7 +79,7 @@ O jogo só carrega a porta quando o jogador chega perto. Antes disso, o ponto é
 
 **Aceite:** ao entrar em uma área que esteja na lista da comunidade e abrir o mapa, os pontos dela aparecem no lugar certo.
 
-Os nomes são os da lista da comunidade, em inglês e às vezes com a recompensa. Ela não separa chefes de outros pontos, então todos têm a mesma cor. Pontos já concluídos continuam marcados.
+Os nomes são os da lista da comunidade, em inglês e às vezes com a recompensa. Ela não separa chefes de outros pontos, então todos têm a mesma cor, exceto os de recompensa permanente (RF-21). Pontos já concluídos continuam marcados.
 
 O usuário deu RF-17 e RF-18 por concluídos em 15/12/2026.
 
@@ -109,7 +109,7 @@ Pedido pelo usuário em 15/12/2026 para The Venom Crypts (`G3_4`). Trocar os nom
 
 Pedido pelo usuário em 16/12/2026 para Estate of the High Templar (`G5_11`) e confirmado no jogo no mesmo dia: marcar os 4 bustos (Bust 1 a Bust 4), pelas entidades `KeyBustDispenser1` a `KeyBustDispenser4`. Eles só aparecem depois que o jogo os carrega, ao chegar perto. Nos dois quadrantes já visitados havia 3 salas candidatas (entidades `Key_*`), com o busto em uma delas; as peças do terreno não dizem em qual, então não há estimativa de longe.
 
-Correções (RF-20), pedidas e confirmadas no jogo em 16/12/2026:
+Correções (RF-20), pedidas e confirmadas no jogo em 16/12/2026, salvo outra data na linha:
 
 | Área | Ponto | Problema | Correção |
 |---|---|---|---|
@@ -119,10 +119,41 @@ Correções (RF-20), pedidas e confirmadas no jogo em 16/12/2026:
 | Shrike Island (`G4_7`) | Quest - Map piece | a lista indica a peça `Birdnest_Cc_01`, que aparece duas vezes na mesma sala: duas marcas, uma delas na parede | bloco `x:0-y:2` de `BirdNestThickwall_OceanLedgeCliff_X_01`, que só aparece uma vez, a cerca de 14 células do baú; ao carregar, o baú `IslandMapFragment04` |
 | Arastas (`G4_8b`) | Bell (Rewards), o do mirante | a peça `TwilightOverlook`, de 12 x 15 blocos, é girada ou espelhada a cada sorteio, e a chave da lista não acompanha o espelho: a marca caiu a cerca de 200 células do sino e fora do mapa | bloco (2, 9) da peça sem giro, com a chave `@`, que vale em qualquer rotação; ao carregar, a entidade `BellExalted` |
 | The Hallowed Tombs (`G5_8_1`) | saída Blighted Crypt | a chave da lista não acompanha o espelho da peça `Crypt_Transition_01`, de 12 x 12 blocos: a marca caiu a cerca de 95 células do fim do caminho e fora do mapa | bloco (3, 4) da peça sem giro, com a chave `@`, na ponta do caminho; ao carregar, a porta do jogo |
+| Clearfell (`G1_2`) | saída Mud Burrow | a lista indica o fundo da peça `FallenTreeWoods_out`, de 3 x 3 blocos, dentro da parede, a cerca de 36 células do chão e fora do mapa | bloco (0, 1) da peça sem giro, com a chave `@`, na frente da toca; ao carregar, a porta do jogo. Pedida e confirmada no jogo em 17/12/2026. As outras 3 peças que a lista dá para a toca (`FallenTreeWoods_in`, `FallenTreeSlash_in` e `_out`) não apareceram neste mapa e não foram alteradas |
+| The Grelwood (`G1_4`) | saída The Red Vale | a lista indica o bloco (2, 4) da peça `redvale_transition_02_oldforest`, de 3 x 9 blocos, dentro da parede, a cerca de 20 células do chão e fora do mapa | bloco (1, 5) da peça sem giro, com a chave `@`, na ponta do caminho; ao carregar, a porta do jogo. Pedida e confirmada no jogo em 17/12/2026 |
+| Tomb of the Consort (`G1_9`) | Embattled Trove | a lista indica o canto (4, 7) da peça `Tomb_Landmark_01`, de 5 x 8 blocos, a cerca de 85 células do chão e fora do mapa | bloco (2, 3) da peça sem giro, com a chave `@`, no centro do salão do fundo. Pedida e confirmada no jogo em 17/12/2026 |
+| The Undercroft (`G5_12`) | Prison | a lista indica o bloco (1, 3) da peça `Tunnels_PrisonCell_01`, de 4 x 7 blocos, na parede abaixo da cela e fora do mapa | bloco (0, 2) da peça sem giro, com a chave `@`, na cela; ao carregar, a entidade `PrisonMinimapIcon`, que fica nela. Pedida e confirmada no jogo em 18/12/2026 |
+| The Undercroft (`G5_12`) | saída Cradle of the Nine | a lista indica um bloco da peça `Tunnels_CradleTransition_02`, de 7 x 9 blocos, que no sorteio visto caiu na parede ao lado do fim do corredor e fora do mapa | bloco (3, 4) da peça sem giro, com a chave `@`, no fim do corredor; ao carregar, a porta do jogo. Pedida e confirmada no jogo em 18/12/2026 |
 
 O outro Bell (Rewards) de Arastas, da peça `bell_feature_01`, fica como está: a marca é o bloco central e cai em uma praça. O usuário confirmou no jogo que o sino está lá.
 
 Outras 94 das 373 peças da lista também são indicadas por `x:0-y:0`; nas peças grandes o erro pode se repetir. O espelho também pode deslocar outros pontos da lista, e não há como corrigir todos: ela não diz em que rotação cada bloco foi anotado. Não usar sempre o centro: pioraria os pontos em que a lista acertou o bloco.
+
+## Etapa 8: recompensas permanentes
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-21 | Marcar com cor própria os pontos que dão bônus permanente ao personagem: pontos de passiva, Spirit, resistência e vida. | Concluído |
+| RF-22 | Marcar todas as recompensas permanentes da campanha: levantar quais existem, comparar com a lista da comunidade e pôr as que faltam na lista do projeto, com a posição conferida no jogo. | Em validação |
+
+Pedido pelo usuário em 17/12/2026. No RF-21, a recompensa é reconhecida pelo nome do ponto, como "(+2 Passive)", "(+30 Spirit)", "(10% Cold Res)", "(+20 Max Life)" ou "(Permanent Bonus)". Pontos do RF-22 devem seguir esse formato para ganhar a cor. Gemas e itens, como o "Res Ring", não são bônus permanente e ficam com a cor comum.
+
+No RF-22, as recompensas dos atos 1 a 6 foram levantadas em 17/12/2026 em cinco guias da versão 1.0 ou próxima (o mais completo é o [Maxroll](https://maxroll.gg/poe2/getting-started/permanent-stats-from-campaign)). Doze pontos que a lista da comunidade já marcava, sem dizer a recompensa, foram renomeados no `extra_points.json`, sem mudar a posição: falta conferi-los no jogo. "Permanent Bonus" também cobre escolhas e bônus de outros tipos (mana, frascos, defesas, espaço de amuleto).
+
+O usuário confirmou o RF-21 no jogo em 17/12/2026, em Clearfell, e vai conferir o RF-22 com um personagem novo, desde o ato 1.
+
+Pendente, a resolver nesse teste:
+
+| Ato | Recompensa | Dúvida |
+|---|---|---|
+| 2 | The Final Letter, em Deshar (+2 passivas) | sem ponto na lista; falta a posição |
+| 4 | Dark Mists, em Journey's End: Omniphobia (+2 passivas) | sem ponto na lista; falta a posição |
+| 4 | Blind Beast, em Isle of Kin ("Goblin Arena (+2 Passive)") | os guias discordam: +2 passivas, ou só uma poção de +10% Lightning Res, com as passivas passadas para Dark Mists no patch 0.4 |
+| 6 | The Beast (+2 passivas) | os guias discordam: o chefe deixa o livro ou Doryani o entrega depois; não marcado |
+
+Os interlúdios ficaram de fora: um guia diz que a versão 1.0 os tirou da campanha.
+
+**Aceite do RF-21:** em uma área com recompensa permanente, como Clearfell (Beira of the Rotten), o ponto dela aparece em verde, e os outros pontos continuam em vermelho-claro.
 
 ## Restrições
 
