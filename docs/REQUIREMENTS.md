@@ -88,7 +88,7 @@ O usuário deu RF-17 e RF-18 por concluídos em 15/12/2026.
 **Limitações conhecidas:**
 
 - Um ponto dentro de uma sala isolada é marcado na sala, não na entrada dela (Gnawing Alcove, em Apex of Filth).
-- Fora das áreas da lista, como cidades e a maioria dos mapas de endgame, não há pontos importantes, e as saídas só aparecem de perto ou se já foram vistas.
+- Fora das áreas da lista, como cidades e a maioria dos mapas de endgame, não há pontos importantes, salvo o chefe dos mapas (RF-23), e as saídas só aparecem de perto ou se já foram vistas.
 - Chefes que faltam na lista não são marcados.
 - Ainda não visto no jogo: Temple of Kopec aparecer em Ziggurat Encampment quando a porta for ativada.
 
@@ -160,6 +160,41 @@ Os interlúdios ficaram de fora: um guia diz que a versão 1.0 os tirou da campa
 
 **Aceite do RF-21:** em uma área com recompensa permanente, como Clearfell (Beira of the Rotten), o ponto dela aparece em verde, e os outros pontos continuam em vermelho-claro.
 
+## Etapa 9: endgame
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-23 | Marcar o chefe dos mapas do endgame, de longe, sem depender da lista da comunidade. | Concluído |
+| RF-24 | Marcar nos mapas do endgame os pontos que a lista da comunidade tiver para eles. | Concluído |
+
+Pedido pelo usuário em 18/12/2026, ao começar o endgame. A lista da comunidade só tem 5 mapas (Bluff, Lost Towers, Mesa, Swamp Tower e Lost Towers sem chefe), e os mapas não têm áreas vizinhas na tabela do jogo, por isso não têm saídas. Mecânicas de liga (Breach, Ritual etc.) ficaram de fora por decisão do usuário.
+
+No RF-23, o chefe é a entidade cujo caminho termina em `/BossLocation`, marcada como "Boss". No Mausoleum (`MapMausoleum`), em 18/12/2026, ela já estava carregada ao entrar, a cerca de 700 células do jogador: `Metadata/Monsters/PrimordialBlightedCore/BossLocation`, no centro da arena. O caminho muda de chefe para chefe, por isso vale o fim dele. Perto dela havia também `BossLeagueContentMarkerMain`, a cerca de 115 células, e uma fileira de `BossArenaBlocker`, na entrada da arena; não são usados. Vale em qualquer área, inclusive na campanha. A marca continua depois que o chefe morre.
+
+Em 18/12/2026, no Sulphuric Caverns (`MapSulphuricCaverns`), o chefe não foi marcado: o mapa não tem `BossLocation`. Corrigido a pedido do usuário, com três fontes para o "Boss", da mais exata para a menos:
+
+1. a entidade `.../BossLocation`;
+2. a entidade `Metadata/MiscellaneousObjects/ArenaLocatorGlobalVariable`, no centro da arena; no Sulphuric Caverns, a 2 células do centro da peça;
+3. só nos mapas (código começando com `Map`): o centro da peça do terreno com `_Boss` no nome, como `SulphuricCaverns_Boss_01.tdt`, de 18 x 18 blocos. As peças estão na memória desde a entrada, então é a estimativa de longe.
+
+Quando uma das duas entidades aparece, a estimativa da peça some, e o lugar não é trocado por uma fonte menos exata. No Sulphuric Caverns também havia os próprios chefes (`MastodonBossMAP`, `BoneCultist_NecromancerBossMAP`), `BossLeagueContentMarkerMain` no canto da arena e `Checkpoint_Endgame_Boss` antes dela; não são usados.
+
+O RF-24 já funcionava: a lista é buscada pelo código da área, e os mapas usam o mesmo formato (`MapBluff`).
+
+**Limitação:** só o Mausoleum e o Sulphuric Caverns foram examinados. Num mapa sem nenhuma das duas entidades e cuja peça da arena não tenha `_Boss` no nome, o chefe fica sem a marca. No Mausoleum a peça (`BlightCore01`) não tem esse nome, mas a entidade estava lá desde a entrada.
+
+## Etapa 10: monstros
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-25 | Marcar no mapa os monstros raros (amarelo) e únicos (laranja), só com o ponto, sem nome, enquanto o jogo os tiver carregados. | Concluído |
+
+Pedido pelo usuário em 18/12/2026 (era a proposta P-05), com a ressalva de não pesar no desempenho. Ele escolheu raros e únicos e só o ponto; monstros normais e mágicos não aparecem.
+
+O jogo só envia os monstros perto do jogador, mais ou menos a área da tela: eles estão na lista de entidades ativas, que no Mausoleum tinha 36 entidades. A lista adormecida (2.277 entidades) não é usada, porque leva 160 ms para ler e as posições dela estão desatualizadas. Por isso os raros não aparecem no mapa inteiro.
+
+Para não pesar: a lista ativa é percorrida a cada 50 ms na thread do `tracker.py`, e cada entidade é classificada uma vez só e guardada em cache. O desenho só relê a posição dos raros e únicos, a cada quadro. Ficam de fora os mortos, os aliados e os modificadores invisíveis que o jogo põe sobre o raro (`/MonsterMods/`, `/Daemon/`).
+
 ## Restrições
 
 | ID | Restrição |
@@ -173,11 +208,10 @@ Ainda **não confirmadas**. Não implementar sem confirmação.
 
 | ID | Proposta |
 |---|---|
-| P-05 | Monstros por raridade. |
 
-P-01 a P-04 viraram RF-06, RF-07, RF-09 e RF-10; P-06 virou RF-17, sem as rotas; P-07 virou RF-16. RF-18 foi pedido pelo usuário em 15/12/2026.
+P-01 a P-04 viraram RF-06, RF-07, RF-09 e RF-10; P-06 virou RF-17, sem as rotas; P-07 virou RF-16; P-05 virou RF-25, só com raros e únicos. RF-18 foi pedido pelo usuário em 15/12/2026.
 
 ## Em aberto
 
 - Cor e espessura dos traçados: o usuário deve poder mudar?
-- O que mostrar além de saídas e pontos importantes: monstros, itens?
+- O que mostrar além de saídas, pontos importantes e monstros raros: itens?

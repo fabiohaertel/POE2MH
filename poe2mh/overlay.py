@@ -11,6 +11,7 @@ from . import offsets as O
 from . import window
 from .known import KnownOffsets
 from .memory import GameError, Memory
+from .player import read_position
 from .render import Layer, Placement, build_layer, to_screen
 from .tracker import NEEDS_SCAN, Tracker
 from .ui import is_open, map_center, map_scale, read_chain
@@ -24,6 +25,9 @@ _EXIT_RGB = (255, 214, 92)
 _POINT_RGB = (255, 138, 128)
 _PERMANENT_RGB = (120, 255, 120)
 _MARKER_RADIUS = 5
+_RARE_RGB = (255, 215, 0)
+_UNIQUE_RGB = (255, 140, 40)
+_MONSTER_RADIUS = 4
 # A fonte embutida do pyMeow é ilegível neste tamanho.
 _FONT_FILE = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "segoeuib.ttf")
 _FONT_ID = 1
@@ -73,8 +77,10 @@ class Overlay:
         self._exit_color = pm.new_color(*_EXIT_RGB, 255)
         self._point_color = pm.new_color(*_POINT_RGB, 255)
         self._permanent_color = pm.new_color(*_PERMANENT_RGB, 255)
+        self._monster_colors = {O.RARE: pm.new_color(*_RARE_RGB, 255), O.UNIQUE: pm.new_color(*_UNIQUE_RGB, 255)}
         pm.load_font(_FONT_FILE, _FONT_ID)
         self._markers: list[tuple[str, float, float, dict]] = []  # nome, ponto da tela e cor
+        self._monster_dots: list[tuple[float, float, dict]] = []
 
     def run(self, tracker: Tracker) -> None:
         try:
@@ -110,7 +116,8 @@ class Overlay:
             self._draw_warning(rect[2], rect[3])
         elif placement:
             pm.draw_texture(self._texture, placement.x, placement.y, self._white, 0, placement.ratio)
-            self._draw_markers()
+            self._draw_monsters()
+            self._draw_markers()  # os nomes por cima dos monstros
         pm.end_drawing()
         self._set_visible(show)
 
@@ -120,6 +127,11 @@ class Overlay:
             pm.set_window_position(rect[0], rect[1])
             # 1 pixel a menos: do tamanho exato do monitor, a janela OpenGL pode perder a transparência.
             pm.set_window_size(rect[2], rect[3] - 1)
+
+    def _draw_monsters(self) -> None:
+        for x, y, color in self._monster_dots:
+            pm.draw_circle(x, y, _MONSTER_RADIUS + 1, self._black)
+            pm.draw_circle(x, y, _MONSTER_RADIUS, color)
 
     def _draw_markers(self) -> None:
         for name, x, y, color in self._markers:
@@ -164,7 +176,19 @@ class Overlay:
                   (self._exit_color, scene.exits))
         self._markers = [(item.name, *to_screen(item.cell, cell, center, scale), color)
                          for color, places in groups for item in places]
+        self._monster_dots = self._place_monsters(tracker.monsters, cell, center, scale, width, height)
         return self._place_layer(scene.walkable, scale, (width, height), cell, center)
+
+    def _place_monsters(self, monsters, cell, center, scale, width, height) -> list[tuple[float, float, dict]]:
+        """A cada quadro só a posição, 12 bytes por monstro: o tracker já validou o resto."""
+        dots = []
+        for monster in monsters:
+            if (world := read_position(self._mem, monster.render)) is None:
+                continue
+            x, y = to_screen((world[0] / O.WORLD_PER_CELL, world[1] / O.WORLD_PER_CELL), cell, center, scale)
+            if 0 <= x <= width and 0 <= y <= height:
+                dots.append((x, y, self._monster_colors[monster.rarity]))
+        return dots
 
     def _place_layer(self, walkable, scale, screen, cell, center) -> Placement | None:
         """Posiciona a camada atual e, se preciso, manda montar outra em segundo plano.

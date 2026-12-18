@@ -19,6 +19,8 @@ TILES = (9, 7)  # 207 x 161 células: largura ímpar, com meio byte de sobra por
 PLAYER_CELL = (50, 40)
 EXIT_TILE = (6, 5)
 DOOR_CELL = (60, 130)  # longe da peça que a lista indica
+BOSS_CELL = (120, 30)  # lugar do chefe, longe do "Boss" da lista
+RARE_CELL, UNIQUE_CELL = (70, 20), (90, 25)
 WORLD_PER_CELL = 250 / 23
 MAP_KIND = 0x393E728
 _keep = []
@@ -83,6 +85,29 @@ def make_door(area: int, target: int, cell: tuple[int, int], enabled: bool = Tru
     put(transition + 0x48, "<Q", target)
     put(render + 0x138, "<3f", *((c + 0.5) * WORLD_PER_CELL for c in cell), 10.0)
     put(targetable + 0x69, "<B", enabled)
+    return entity
+
+
+def make_monster(area: int, path: str, rarity: int, cell: tuple[int, int],
+                 life: tuple[int, int] = (100, 100), reaction: int = 0) -> int:
+    """Monstro: posição no Render, raridade, vida e reação (1 = aliado)."""
+    entity, details, lookup = alloc(0x100), alloc(0x80), alloc(0x80)
+    parts = {b"Monster": alloc(0x40), b"Render": alloc(0x200), b"ObjectMagicProperties": alloc(0x200),
+             b"Life": alloc(0x300), b"Positioned": alloc(0x500)}
+    put(details + 0x08, "<QQQQ", put_bytes(path.encode("utf-16-le")), 0, len(path), len(path))
+    put(details + 0x28, "<Q", lookup)
+    names = [put_bytes(name.ljust(64, b"\0")) for name in parts]
+    entries = put_bytes(b"".join(struct.pack("<Qi4x", name, i) for i, name in enumerate(names)))
+    put(lookup + 0x28, "<QQ", entries, entries + 16 * len(names))
+    components = put_bytes(struct.pack(f"<{len(parts)}Q", *parts.values()))
+    put(entity + 0x08, "<QQQ", details, components, components + 8 * len(parts))
+    put(entity + 0x78, "<Q", area)
+    for component in parts.values():
+        put(component + 0x08, "<Q", entity)
+    put(parts[b"Render"] + 0x138, "<3f", *((c + 0.5) * WORLD_PER_CELL for c in cell), 10.0)
+    put(parts[b"ObjectMagicProperties"] + 0x144, "<i", rarity)
+    put(parts[b"Life"] + 0x1DC, "<ii", *life)
+    put(parts[b"Positioned"] + 0x1E0, "<B", reaction)
     return entity
 
 
@@ -262,7 +287,17 @@ def main() -> None:
                 make_landmark(area, "Metadata/Objects/CampIcon", "Camp", (20, 40)),
                 make_landmark(area, "Metadata/Objects/Icon", "Lair", (50, 60)),
                 make_landmark(area, "Metadata/Objects/Icon", "Other", (70, 80)),
+                make_landmark(area, "Metadata/Monsters/Ghost/BossLocation", "", BOSS_CELL),
                 make_landmark(area, "Metadata/Objects/CampIcon", "Camp", (0, 9999))])  # posição inválida
+        elif line.strip() == "monsters":
+            make_map(area + 0x750 + shift, [
+                player, alloc(0x100),
+                make_monster(area, "Metadata/Monsters/Rat/Rat", 0, (10, 10)),
+                make_monster(area, "Metadata/Monsters/Unique/Boss", 3, UNIQUE_CELL),
+                make_monster(area, "Metadata/Monsters/Rat/Rat", 2, RARE_CELL),
+                make_monster(area, "Metadata/Monsters/Rat/Rat", 2, (30, 30), life=(100, 0)),  # morto
+                make_monster(area, "Metadata/Monsters/Rat/Rat", 2, (40, 40), reaction=0x81),  # aliado
+                make_monster(area, "Metadata/Monsters/MonsterMods/Aura", 2, RARE_CELL)])
         elif line.strip() == "remap":
             large_map = remake_large_map(large_map, container)
         elif line.strip() == "toggle":

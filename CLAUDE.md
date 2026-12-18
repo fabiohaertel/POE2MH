@@ -71,6 +71,7 @@ Windows x64, Python 3.11.
 | `poe2mh/player.py` | jogador, área atual, troca de área e redescoberta de offsets |
 | `poe2mh/exits.py` | saídas e pontos importantes: peças do terreno e, quando carregadas, as entidades |
 | `poe2mh/extra_points.json` | pontos nossos que faltam na lista da comunidade ou a corrigem, no mesmo formato; nome vazio anula a chave dela; `peça.tdt@x:2-y:9` é o bloco da peça sem giro, para peças sem simetria; editável à mão |
+| `poe2mh/monsters.py` | monstros raros e únicos da lista de entidades ativas, com cache por entidade |
 | `poe2mh/door_memory.py` | lembra as portas já vistas, em `data/doors.json` (fora do git, pode apagar) |
 | `data/important_tgt_files.txt` | a lista da comunidade; fora do git, ver abaixo |
 | `poe2mh/ui.py` | mapa grande do jogo: centro e zoom |
@@ -86,7 +87,7 @@ Fluxo: processo → caminho fixo → área atual → jogador e terreno → grade
 No overlay há dois ritmos. Não misture: trabalho lento na thread errada volta a atrasar a troca de área ou a travar o desenho.
 
 - **Desenho** (principal, a cada quadro): lê posição e zoom e posiciona a textura. A camada nova é montada em outra thread; até lá, a atual continua na tela.
-- **`tracker.py`** (a cada 50 ms): detecta a troca de área e chega à nova pelo caminho fixo ou, se falhar, pelos ponteiros do jogador. Milissegundos.
+- **`tracker.py`** (a cada 50 ms): detecta a troca de área e chega à nova pelo caminho fixo ou, se falhar, pelos ponteiros do jogador. Milissegundos. Também relê os raros e únicos (~1 ms com o cache); o desenho só lê a posição deles.
 
 Se os offsets não levarem ao mapa em 3 s, o overlay só avisa para rodar o `offset_scan` (RF-15). Não faça a busca completa no maphack: foi decisão do usuário.
 
@@ -130,6 +131,6 @@ Se os offsets antigos não servirem, o maphack mostra um aviso no lugar do mapa.
 
 1. Entre em uma área e rode `python -m offset_scan`. Ele só grava se tudo passar na conferência.
 2. Reinicie o jogo, entre em uma área e rode de novo, para confirmar.
-3. Se "Terreno e jogador" falhar, mudaram os offsets de terreno, entidade ou componente em `offsets.py`. Se "Mapa grande" falhar, ou o overlay ficar desalinhado, confira os `UI_*`. O `offset_scan` não redescobre esses, nem os das saídas (`AREA_WORLD_AREA`, `WORLD_AREA_*`, `TILE_*`, inclusive `TILE_TURNS`, `TRANSITION_TARGET`, `TARGETABLE_ENABLED`) e dos pontos (`POSITIONED_WORLD`, `MINIMAP_ICON_ROW`).
+3. Se "Terreno e jogador" falhar, mudaram os offsets de terreno, entidade ou componente em `offsets.py`. Se "Mapa grande" falhar, ou o overlay ficar desalinhado, confira os `UI_*`. O `offset_scan` não redescobre esses, nem os das saídas (`AREA_WORLD_AREA`, `WORLD_AREA_*`, `TILE_*`, inclusive `TILE_TURNS`, `TRANSITION_TARGET`, `TARGETABLE_ENABLED`) dos pontos (`POSITIONED_WORLD`, `MINIMAP_ICON_ROW`) e dos monstros (`MAGIC_RARITY`, `LIFE_MAX`, `POSITIONED_REACTION`).
 
 Para as estruturas, consulte no projeto C# (`C:\DEV\workspaceClaude\PoE2-MapRadar`): `MapScan/AreaLayout.cs`, `LocalPlayer.cs`, `EntityReader.cs`, `TerrainFinder.cs`, `UiFinder.cs` e `MapView/OverlayForm.cs`.

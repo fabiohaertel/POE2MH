@@ -35,6 +35,18 @@ _ESTIMATE_ERROR_CELLS = 14 * O.CELLS_PER_TILE
 # Prefixos das chaves da lista que não são peças do terreno.
 _ENTITY, _ICON = "entity:", "minimap:"
 
+# Lugar do chefe, em qualquer área e sem a lista, do mais exato para o menos:
+# - ".../PrimordialBlightedCore/BossLocation" no Mausoleum, já na entrada; o caminho muda de chefe
+#   para chefe, o fim não;
+# - o centro da arena no Sulphuric Caverns, que não tem a anterior;
+# - nos mapas, antes de as entidades carregarem: o centro da peça do terreno da arena, como
+#   "SulphuricCaverns_Boss_01.tdt". No Mausoleum a peça (BlightCore01) não tem esse nome.
+_BOSS = "Boss"
+_BOSS_SUFFIX = "/BossLocation"
+_ARENA_CENTER = "Metadata/MiscellaneousObjects/ArenaLocatorGlobalVariable"
+_BOSS_TILE = re.compile(r"_boss[_.\d]", re.IGNORECASE)
+_MAP_AREA = "Map"  # código das áreas do endgame
+
 # Só na nossa lista: "peça.tdt@x:2-y:9" é o bloco com a peça sem giro nem espelho. As chaves da
 # comunidade não desfazem o espelho: em peças sem simetria, o bloco muda de lugar a cada sorteio.
 _UNTURNED = "@"
@@ -203,12 +215,16 @@ class EntityFinder:
     """Portas e pontos importantes entre as entidades carregadas pelo jogo.
 
     Guarda o tipo das entidades, que são milhares, para reler só as que interessam.
+    O chefe é reconhecido em qualquer área, com ou sem lista.
     """
 
     def __init__(self, labels: dict[str, str] | None = None):
         self._labels = labels or {}
         self._has_icons = any(key.startswith(_ICON) for key in self._labels)
         self._useful: dict[int, bool] = {}
+        # O lugar do chefe fica, mesmo que a entidade seja descarregada, e só é trocado por um mais exato.
+        self.boss: Place | None = None
+        self._boss_rank = len(_BOSS_SOURCES)
 
     def find(self, mem: Memory, located: Located) -> tuple[list[Door], list[Place]]:
         doors, points = [], []
@@ -222,15 +238,53 @@ class EntityFinder:
                     continue  # leitura no meio de uma alteração do jogo; a próxima resolve
                 is_door = "AreaTransition" in entity.components
                 label = self._labels.get(_ENTITY + entity.path, "")
+                rank = _boss_rank(entity.path)  # como o resto, só testado uma vez por tipo de entidade
                 has_icon = self._has_icons and "MinimapIcon" in entity.components
-                self._useful[kind] = bool(is_door or label or has_icon)
+                self._useful[kind] = bool(is_door or label or has_icon or rank is not None)
                 if is_door and (door := _read_door(mem, address, entity.components, located.area)):
                     doors.append(door)
                 if has_icon and not label:
                     label = self._labels.get(_ICON + _read_icon(mem, address, entity.components), "")
                 if label and (cell := _read_cell(mem, address, entity.components, located.terrain)):
                     points.append(Place(label, cell))
+                if rank is not None and rank < self._boss_rank and (cell := _read_cell(
+                        mem, address, entity.components, located.terrain)):
+                    self.boss, self._boss_rank = Place(_BOSS, cell), rank
         return doors, points
+
+
+def _boss_rank(path: str) -> int | None:
+    """Posição da entidade em _BOSS_SOURCES; None se ela não indica o chefe."""
+    return next((rank for rank, matches in enumerate(_BOSS_SOURCES) if matches(path)), None)
+
+
+_BOSS_SOURCES = (lambda path: path.endswith(_BOSS_SUFFIX), lambda path: path == _ARENA_CENTER)
+
+
+def boss_tiles(tiles: list[tuple[str, int, int]], info: AreaInfo) -> tuple[Place, ...]:
+    """Nos mapas, o centro de cada peça da arena do chefe: estimativa até as entidades carregarem."""
+    if not info.id.startswith(_MAP_AREA):
+        return ()
+    blocks = {}  # (x, y) -> peça
+    for key, x, y in tiles:
+        path = key.split(".tdt", 1)[0]
+        if _BOSS_TILE.search(path.rsplit("/", 1)[-1] + ".tdt"):
+            blocks[x, y] = path
+    places = []
+    while blocks:  # uma peça pode aparecer mais de uma vez: blocos vizinhos são a mesma
+        start, path = blocks.popitem()
+        group, queue = [start], [start]
+        while queue:
+            x, y = queue.pop()
+            for near in ((x + dx, y + dy) for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                if blocks.get(near) == path:
+                    del blocks[near]
+                    group.append(near)
+                    queue.append(near)
+        xs, ys = [x for x, _ in group], [y for _, y in group]
+        places.append(Place(_BOSS, ((min(xs) + max(xs) + 1) / 2 * O.CELLS_PER_TILE,
+                                    (min(ys) + max(ys) + 1) / 2 * O.CELLS_PER_TILE)))
+    return tuple(places)
 
 
 def _read_icon(mem: Memory, address: int, components: dict[str, int]) -> str:

@@ -15,6 +15,8 @@ Maphack do Path of Exile 2 em Python, no estilo do Diablo 2: lê na memória do 
 - **Alinhado ao mapa do jogo:** acompanha o movimento do personagem, o zoom e o arrasto com as setas. Aparece e some junto com o mapa grande (Tab).
 - **Saídas:** marcadas em amarelo, com o nome da área de destino, mesmo as distantes.
 - **Chefes e pontos importantes:** baús, altares, missões e escadas, marcados em vermelho-claro, com o nome. Em The Venom Crypts, o venom da missão e o Vaal Beacon também são marcados, e um lugar ainda não identificado aparece como "Ponto 1". Alguns pontos que a lista da comunidade põe no lugar errado são corrigidos, em Clearfell, The Grelwood, Tomb of the Consort, Volcanic Warrens, Solitary Confinement, Shrike Island, Arastas, Blighted Crypt e The Undercroft.
+- **Chefe dos mapas do endgame:** marcado como "Boss" assim que você entra no mapa, mesmo longe.
+- **Monstros raros e únicos:** um ponto amarelo sobre cada raro e laranja sobre cada único, acompanhando o movimento deles. Somem ao morrer.
 - **Recompensas permanentes:** os pontos que dão um bônus permanente, como passiva, Spirit, resistência ou vida, aparecem em verde, com a recompensa no nome.
 - **Troca de área rápida:** o novo mapa aparece em até 0,5 s depois que o jogo carrega a área.
 - **Atualização após patches:** o `offset_scan` encontra e valida os novos endereços de memória.
@@ -67,9 +69,11 @@ Se o `offset_scan` falhar, o patch mudou estruturas que ele não redescobre, e o
 ## Limitações
 
 - Antes de você chegar perto, a posição de uma saída é uma estimativa e pode errar um pouco.
-- Cidades e a maioria dos mapas de endgame não estão na lista. Nelas não há pontos importantes, e as saídas só aparecem de perto ou se já foram vistas.
+- Cidades e a maioria dos mapas de endgame não estão na lista. Nelas não há pontos importantes, e as saídas só aparecem de perto ou se já foram vistas. Nos mapas aparece o chefe; as mecânicas de liga (Breach, Ritual etc.) não são marcadas.
+- Em alguns mapas, a marca do chefe é uma estimativa (o centro da arena) até você chegar perto. Se o mapa não tiver nenhuma das pistas que o maphack usa, o chefe não é marcado; até agora foram conferidos o Mausoleum e o Sulphuric Caverns.
 - Alguns chefes faltam na lista e não são marcados.
 - Pontos já concluídos continuam marcados.
+- Os monstros raros e únicos só aparecem perto do personagem, mais ou menos na área da tela: o jogo não informa os que estão longe.
 - Só ficam em verde as recompensas permanentes já identificadas. Faltam ao menos a carta de Deshar e Dark Mists, em Journey's End.
 
 ## Créditos

@@ -13,11 +13,12 @@ import numpy as np
 import psutil
 
 from .door_memory import DoorMemory, still_open
-from .exits import (EXTRA_FILE, AreaInfo, Door, EntityFinder, Place, combine, entity_labels, load_list,
+from .exits import (EXTRA_FILE, AreaInfo, Door, EntityFinder, Place, boss_tiles, combine, entity_labels, load_list,
                     merge, read_area_info, read_tiles, read_unturned_tiles, tile_places, with_doors)
 from .game_state import current_area, current_large_map
 from .known import KnownOffsets
 from .memory import Memory
+from .monsters import Monster, MonsterFinder
 from .player import Located, follow
 from .terrain import read_grid
 from .ui import find_in_tree, is_live_large_map, read_chain, read_element
@@ -46,6 +47,7 @@ class Tracker(threading.Thread):
     def __init__(self, mem: Memory, process: psutil.Process, known: KnownOffsets):
         super().__init__(daemon=True)
         self.scene: Scene | None = None
+        self.monsters: tuple[Monster, ...] = ()  # raros e únicos perto do jogador; trocado inteiro
         self.map_element = 0
         self.needs_scan = False
         self.error: BaseException | None = None
@@ -65,10 +67,12 @@ class Tracker(threading.Thread):
 
         self._map_ancestors: list[int] = []
         self._entity_finder = EntityFinder()
+        self._monster_finder = MonsterFinder()
         self._estimates: tuple[Place, ...] = ()
         self._remembered: tuple[Place, ...] = ()  # portas vistas em outras visitas
         self._doors: dict[Place, Door] = {}
         self._tile_points: tuple[Place, ...] = ()
+        self._boss_tiles: tuple[Place, ...] = ()  # estimativa do chefe nos mapas
         self._entity_points: dict[str, Place] = {}
         self._info: AreaInfo | None = None
         self._tiles: list[tuple[str, int, int]] = []
@@ -94,6 +98,7 @@ class Tracker(threading.Thread):
     def _update(self) -> None:
         if self.scene and not self._still_here():
             self.scene = None
+            self.monsters = ()
             self._area_lost_at = time.monotonic()
         if self.scene is None:
             found = current_area(self._mem, self._module, self._known)
@@ -102,6 +107,8 @@ class Tracker(threading.Thread):
             self._enter(found)
         if self.scene:
             self._check_map_element()
+            # A cada tick: a lista ativa é pequena e o resto está em cache (monsters.py).
+            self.monsters = self._monster_finder.find(self._mem, self.scene.located)
         self._check_offsets()
 
     # ------------------------------------------------------------------ área
@@ -121,6 +128,7 @@ class Tracker(threading.Thread):
         self._publish(found, grid)
         print(f"Mapa carregado{elapsed}: {found.terrain.width} x {found.terrain.height} células.")
         self._doors, self._entity_points = {}, {}
+        self._monster_finder, self.monsters = MonsterFinder(), ()
         self._estimate_places()
 
     def _publish(self, located: Located, grid: np.ndarray, exits: tuple[Place, ...] = (),
@@ -131,13 +139,14 @@ class Tracker(threading.Thread):
         """Só depois de publicar o mapa: ele não espera por saídas e pontos."""
         located = self.scene.located
         self._info = read_area_info(self._mem, located.area)
-        self._estimates, self._tile_points, self._remembered = (), (), ()
+        self._estimates, self._tile_points, self._remembered, self._boss_tiles = (), (), (), ()
         self._entity_finder = EntityFinder(entity_labels(self._info, self._exit_list) if self._info else None)
         if self._info:
             self._tiles = read_tiles(self._mem, located.terrain)
             unturned = read_unturned_tiles(self._mem, located.terrain, self._exit_list.get(self._info.id, ()))
             self._estimates, self._tile_points = tile_places(self._tiles + unturned, self._info, self._exit_list)
             self._remembered = self._memory.recall(self._info.id, self._tiles)
+            self._boss_tiles = boss_tiles(self._tiles, self._info)
         self._update_places()
 
     def _update_places(self) -> None:
@@ -154,7 +163,9 @@ class Tracker(threading.Thread):
             self._memory.learn(self._info.id, self._tiles, doors)
         remembered = [Door(item, True) for item in still_open(self._remembered, doors)]
         exits = with_doors(with_doors(self._estimates, remembered), doors)
-        points = merge([*self._entity_points.values(), *self._tile_points])  # a entidade corrige a estimativa
+        boss = self._entity_finder.boss
+        # A entidade corrige a estimativa; a do chefe some toda, porque a peça pode ser grande.
+        points = merge([*self._entity_points.values(), *((boss,) if boss else self._boss_tiles), *self._tile_points])
         if (exits, points) == (self.scene.exits, self.scene.points):
             return
         for title, new, old in (("Saídas", exits, self.scene.exits), ("Pontos", points, self.scene.points)):

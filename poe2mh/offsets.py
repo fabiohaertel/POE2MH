@@ -59,6 +59,10 @@ TARGETABLE_ENABLED = 0x69  # Targetable: 1 se dá para interagir agora
 RENDER_POSITION = 0x138    # 3 floats: X, Y, altura
 POSITIONED_WORLD = 0x4B4   # Positioned: 2 floats, X e Y; existe até em entidades invisíveis, sem Render
 MINIMAP_ICON_ROW = 0x20    # MinimapIcon -> linha do ícone, que começa com o ponteiro para o texto dele
+MAGIC_RARITY = 0x144       # ObjectMagicProperties: int, 0 normal, 1 mágico, 2 raro, 3 único
+LIFE_MAX = 0x1DC           # Life: int; logo depois, a vida atual
+POSITIONED_REACTION = 0x1E0  # Positioned: byte; com 0x7F, 1 é aliado (lacaios do jogador)
+RARE, UNIQUE = 2, 3
 
 # Elemento de interface. Os campos de mapa (deslocamentos e zoom) só valem no mapa grande.
 UI_SELF = 0x08             # o próprio endereço

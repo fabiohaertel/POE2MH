@@ -23,13 +23,15 @@ from poe2mh.known import Build, KnownOffsets, StatePath
 from poe2mh.memory import GameError, Memory
 from poe2mh.offsets import AreaLayout
 from poe2mh.overlay import TabToggle
-from poe2mh.player import follow
+from poe2mh.monsters import MonsterFinder
+from poe2mh.player import follow, read_position
 from poe2mh.render import axes, build_layer, encode_alpha_png, outline, to_screen
 from poe2mh.search import search
 from poe2mh.terrain import read_grid, read_terrain
 from poe2mh.tracker import Tracker
 from poe2mh.ui import is_open, map_center, read_chain
-from tests.fake_game import DOOR_CELL, EXIT_TILE, PLAYER_CELL, WORLD_PER_CELL, make_grid
+from tests.fake_game import (BOSS_CELL, DOOR_CELL, EXIT_TILE, PLAYER_CELL, RARE_CELL, UNIQUE_CELL,
+                             WORLD_PER_CELL, make_grid)
 
 
 LAYOUT = AreaLayout(local_player=0x5E8, awake_map=0x750, sleeping_map=0x760, terrain=0x940)
@@ -118,6 +120,21 @@ class OverlayTest(unittest.TestCase):
             moved = follow(mem, LAYOUT, [found.area], found.player)
             self.assertEqual((moved.area, moved.player), (expected["area"], expected["player"]))
 
+    def test_finds_rare_and_unique_monsters(self):
+        with fake_game() as (game, _), Memory(game.pid) as mem:
+            found = search(mem, LAYOUT, want_map=False).located
+            finder = MonsterFinder()
+            self.assertEqual(finder.find(mem, found), ())
+            self.send(game, "monsters")
+            for _ in range(2):  # a segunda vez vem do cache
+                monsters = finder.find(mem, found)
+                # Sem o normal, o morto, o aliado e o modificador; o único por último.
+                self.assertEqual([monster.rarity for monster in monsters], [O.RARE, O.UNIQUE])
+                for monster, cell in zip(monsters, (RARE_CELL, UNIQUE_CELL)):
+                    world = read_position(mem, monster.render)
+                    np.testing.assert_allclose([v / WORLD_PER_CELL for v in world[:2]],
+                                               [c + 0.5 for c in cell], atol=0.01)
+
     @contextlib.contextmanager
     def tracking(self, mem: Memory, game, offsets: KnownOffsets):
         folder = tempfile.TemporaryDirectory()
@@ -161,6 +178,13 @@ class OverlayTest(unittest.TestCase):
             self.assertEqual(set(points), {"Boss", "Camp", "Parasite's Lair"})
             np.testing.assert_allclose(points["Camp"], (20.5, 40.5), atol=0.01)
             np.testing.assert_allclose(points["Parasite's Lair"], (50.5, 60.5), atol=0.01)
+            # O chefe vem da entidade mesmo sem a lista, como nos mapas do endgame.
+            boss = tuple(c + 0.5 for c in BOSS_CELL)
+            self.assertTrue(any(item.name == "Boss" and np.allclose(item.cell, boss, atol=0.01)
+                                for item in tracker.scene.points))
+            finder = exits.EntityFinder()
+            self.assertEqual(finder.find(mem, tracker.scene.located)[1], [])  # o chefe fica à parte
+            np.testing.assert_allclose(finder.boss.cell, boss, atol=0.01)
             self.assertEqual(tracker.scene.located.area, first["area"])
             self.assertEqual(tracker.map_element, first["large_map"])
             self.check_changes(tracker, game)
@@ -303,6 +327,20 @@ class ExitsTest(unittest.TestCase):
             tiles = exits.unturned_tiles(parts, ["a.tdt@x:1-y:2", "b.tdtx:0-y:0"])
             self.assertEqual([tile[1:] for tile in tiles if tile[0] == "a.tdt@x:1-y:2"], [(x + 10, y + 20)])
         self.assertEqual(exits.unturned_tiles(parts, ["a.tdtx:1-y:2"]), [])
+
+    def test_boss_sources_in_order(self):
+        self.assertEqual(exits._boss_rank("Metadata/Monsters/PrimordialBlightedCore/BossLocation"), 0)
+        self.assertEqual(exits._boss_rank("Metadata/MiscellaneousObjects/ArenaLocatorGlobalVariable"), 1)
+        self.assertIsNone(exits._boss_rank("Metadata/MiscellaneousObjects/BossArenaBlocker"))
+
+    def test_boss_tile_center_in_maps(self):
+        arena = "Metadata/Terrain/Maps/Caves/SulphuricCaverns_Boss_01.tdt"
+        tiles = [(f"{arena}x:{x}-y:{y}", 10 + x, 20 + y) for x in range(3) for y in range(2)]
+        tiles += [(f"{arena}x:0-y:0", 40, 40), ("Metadata/Terrain/Maps/Caves/HoltenBossStairs.tdtx:0-y:0", 5, 5)]
+        info = exits.AreaInfo("MapSulphuricCaverns", "Sulphuric Caverns", ())
+        self.assertEqual(sorted(exits.boss_tiles(tiles, info), key=lambda item: item.cell),
+                         [exits.Place("Boss", (11.5 * 23, 21 * 23)), exits.Place("Boss", (40.5 * 23, 40.5 * 23))])
+        self.assertEqual(exits.boss_tiles(tiles, replace(info, id="G1_4")), ())  # só nos mapas
 
     def test_bad_list_is_ignored(self):
         with tempfile.TemporaryDirectory() as folder:
