@@ -9,6 +9,7 @@ Maphack do Path of Exile 2 em Python, no estilo do Diablo 2: lê o mapa completo
 - Requisito novo ou alterado na conversa: atualize o arquivo antes do código.
 - Não promova item de "Propostas" a requisito sem confirmação do usuário.
 - Ao concluir um requisito, atualize o status dele.
+- O que o usuário pede e é feito (requisito, correção de ponto) entra direto como Concluído. Não deixe "Em validação" nem "falta confirmar no jogo", e não peça para ele conferir: se não funcionar, ele avisa.
 
 ## README
 

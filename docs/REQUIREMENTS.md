@@ -4,7 +4,9 @@ O que o maphack deve fazer. Itens novos ou alterados entram aqui antes do códig
 
 Ao detalhar uma funcionalidade nova, consulte se já existe algo similar no projeto C# em `C:\DEV\workspaceClaude\PoE2-MapRadar`. Ele é só referência: o que existe lá não vira requisito daqui sem confirmação do usuário.
 
-**Status:** Pendente · Em validação (feito, falta confirmar no jogo) · Concluído
+**Status:** Pendente · Concluído
+
+O que o usuário pede e é feito entra direto como Concluído, sem esperar conferência no jogo: se não funcionar, ele avisa.
 
 ## Objetivo
 
@@ -94,7 +96,7 @@ O usuário deu RF-17 e RF-18 por concluídos em 15/12/2026.
 
 | ID | Requisito | Status |
 |---|---|---|
-| RF-19 | Marcar pontos que faltam na lista da comunidade, guardados em uma lista do projeto. Enquanto não se sabe o que são, levam um nome genérico ("Ponto 1"). | Em validação |
+| RF-19 | Marcar pontos que faltam na lista da comunidade, guardados em uma lista do projeto. Enquanto não se sabe o que são, levam um nome genérico ("Ponto 1"). | Concluído |
 | RF-20 | Corrigir, na lista do projeto, pontos que a lista da comunidade marca no lugar errado. Caso a caso, sem regra geral. | Concluído |
 
 Pedido pelo usuário em 15/12/2026 para The Venom Crypts (`G3_4`). Trocar os nomes quando ele disser o que há em cada um:
@@ -109,7 +111,7 @@ Pedido pelo usuário em 15/12/2026 para The Venom Crypts (`G3_4`). Trocar os nom
 
 Pedido pelo usuário em 16/12/2026 para Estate of the High Templar (`G5_11`) e confirmado no jogo no mesmo dia: marcar os 4 bustos (Bust 1 a Bust 4), pelas entidades `KeyBustDispenser1` a `KeyBustDispenser4`. Eles só aparecem depois que o jogo os carrega, ao chegar perto. Nos dois quadrantes já visitados havia 3 salas candidatas (entidades `Key_*`), com o busto em uma delas; as peças do terreno não dizem em qual, então não há estimativa de longe.
 
-Correções (RF-20), pedidas e confirmadas no jogo em 16/12/2026, salvo outra data na linha:
+Correções (RF-20), pedidas pelo usuário e concluídas em 16/12/2026, salvo outra data na linha:
 
 | Área | Ponto | Problema | Correção |
 |---|---|---|---|
@@ -119,13 +121,16 @@ Correções (RF-20), pedidas e confirmadas no jogo em 16/12/2026, salvo outra da
 | Shrike Island (`G4_7`) | Quest - Map piece | a lista indica a peça `Birdnest_Cc_01`, que aparece duas vezes na mesma sala: duas marcas, uma delas na parede | bloco `x:0-y:2` de `BirdNestThickwall_OceanLedgeCliff_X_01`, que só aparece uma vez, a cerca de 14 células do baú; ao carregar, o baú `IslandMapFragment04` |
 | Arastas (`G4_8b`) | Bell (Rewards), o do mirante | a peça `TwilightOverlook`, de 12 x 15 blocos, é girada ou espelhada a cada sorteio, e a chave da lista não acompanha o espelho: a marca caiu a cerca de 200 células do sino e fora do mapa | bloco (2, 9) da peça sem giro, com a chave `@`, que vale em qualquer rotação; ao carregar, a entidade `BellExalted` |
 | The Hallowed Tombs (`G5_8_1`) | saída Blighted Crypt | a chave da lista não acompanha o espelho da peça `Crypt_Transition_01`, de 12 x 12 blocos: a marca caiu a cerca de 95 células do fim do caminho e fora do mapa | bloco (3, 4) da peça sem giro, com a chave `@`, na ponta do caminho; ao carregar, a porta do jogo |
-| Clearfell (`G1_2`) | saída Mud Burrow | a lista indica o fundo da peça `FallenTreeWoods_out`, de 3 x 3 blocos, dentro da parede, a cerca de 36 células do chão e fora do mapa | bloco (0, 1) da peça sem giro, com a chave `@`, na frente da toca; ao carregar, a porta do jogo. Pedida e confirmada no jogo em 17/12/2026. As outras 3 peças que a lista dá para a toca (`FallenTreeWoods_in`, `FallenTreeSlash_in` e `_out`) não apareceram neste mapa e não foram alteradas |
-| The Grelwood (`G1_4`) | saída The Red Vale | a lista indica o bloco (2, 4) da peça `redvale_transition_02_oldforest`, de 3 x 9 blocos, dentro da parede, a cerca de 20 células do chão e fora do mapa | bloco (1, 5) da peça sem giro, com a chave `@`, na ponta do caminho; ao carregar, a porta do jogo. Pedida e confirmada no jogo em 17/12/2026 |
-| Tomb of the Consort (`G1_9`) | Embattled Trove | a lista indica o canto (4, 7) da peça `Tomb_Landmark_01`, de 5 x 8 blocos, a cerca de 85 células do chão e fora do mapa | bloco (2, 3) da peça sem giro, com a chave `@`, no centro do salão do fundo. Pedida e confirmada no jogo em 17/12/2026 |
-| The Undercroft (`G5_12`) | Prison | a lista indica o bloco (1, 3) da peça `Tunnels_PrisonCell_01`, de 4 x 7 blocos, na parede abaixo da cela e fora do mapa | bloco (0, 2) da peça sem giro, com a chave `@`, na cela; ao carregar, a entidade `PrisonMinimapIcon`, que fica nela. Pedida e confirmada no jogo em 18/12/2026 |
-| The Undercroft (`G5_12`) | saída Cradle of the Nine | a lista indica um bloco da peça `Tunnels_CradleTransition_02`, de 7 x 9 blocos, que no sorteio visto caiu na parede ao lado do fim do corredor e fora do mapa | bloco (3, 4) da peça sem giro, com a chave `@`, no fim do corredor; ao carregar, a porta do jogo. Pedida e confirmada no jogo em 18/12/2026 |
+| Clearfell (`G1_2`) | saída Mud Burrow | a lista indica o fundo da peça `FallenTreeWoods_out`, de 3 x 3 blocos, dentro da parede, a cerca de 36 células do chão e fora do mapa | bloco (0, 1) da peça sem giro, com a chave `@`, na frente da toca; ao carregar, a porta do jogo. Pedida em 17/12/2026. As outras 3 peças que a lista dá para a toca (`FallenTreeWoods_in`, `FallenTreeSlash_in` e `_out`) não apareceram neste mapa e não foram alteradas |
+| The Grelwood (`G1_4`) | saída The Red Vale | a lista indica o bloco (2, 4) da peça `redvale_transition_02_oldforest`, de 3 x 9 blocos, dentro da parede, a cerca de 20 células do chão e fora do mapa | bloco (1, 5) da peça sem giro, com a chave `@`, na ponta do caminho; ao carregar, a porta do jogo. Pedida em 17/12/2026 |
+| Tomb of the Consort (`G1_9`) | Embattled Trove | a lista indica o canto (4, 7) da peça `Tomb_Landmark_01`, de 5 x 8 blocos, a cerca de 85 células do chão e fora do mapa | bloco (2, 3) da peça sem giro, com a chave `@`, no centro do salão do fundo. Pedida em 17/12/2026 |
+| The Undercroft (`G5_12`) | Prison | a lista indica o bloco (1, 3) da peça `Tunnels_PrisonCell_01`, de 4 x 7 blocos, na parede abaixo da cela e fora do mapa | bloco (0, 2) da peça sem giro, com a chave `@`, na cela; ao carregar, a entidade `PrisonMinimapIcon`, que fica nela. Pedida em 18/12/2026 |
+| The Undercroft (`G5_12`) | saída Cradle of the Nine | a lista indica um bloco da peça `Tunnels_CradleTransition_02`, de 7 x 9 blocos, que no sorteio visto caiu na parede ao lado do fim do corredor e fora do mapa | bloco (3, 4) da peça sem giro, com a chave `@`, no fim do corredor; ao carregar, a porta do jogo. Pedida em 18/12/2026 |
+| Blighted Crypt (`G5_8_2`) | Heart of the Blight (+40 Spirit) | a peça `BlightCore01`, de 5 x 2 blocos, é a parede de uma sala, e a chave da lista não acompanha o espelho: no sorteio visto, a marca caiu na fileira de dentro da parede, fora do mapa | bloco (2, 0) da peça sem giro, com a chave `@`, no meio da fileira do lado da sala. Pedida em 18/12/2026 |
 
 O outro Bell (Rewards) de Arastas, da peça `bell_feature_01`, fica como está: a marca é o bloco central e cai em uma praça. O usuário confirmou no jogo que o sino está lá.
+
+O Blighted nest de Blighted Crypt (`G5_8_2`) também fica como está, por decisão do usuário em 18/12/2026: a marca está a cerca de 17 células do ícone do jogo (`NestLandmarkMinimapIcon`), dentro do ninho, que é um bloco sem chão no meio de um cruzamento de corredores e por isso aparece como parede no overlay.
 
 Outras 94 das 373 peças da lista também são indicadas por `x:0-y:0`; nas peças grandes o erro pode se repetir. O espelho também pode deslocar outros pontos da lista, e não há como corrigir todos: ela não diz em que rotação cada bloco foi anotado. Não usar sempre o centro: pioraria os pontos em que a lista acertou o bloco.
 
@@ -134,15 +139,15 @@ Outras 94 das 373 peças da lista também são indicadas por `x:0-y:0`; nas peç
 | ID | Requisito | Status |
 |---|---|---|
 | RF-21 | Marcar com cor própria os pontos que dão bônus permanente ao personagem: pontos de passiva, Spirit, resistência e vida. | Concluído |
-| RF-22 | Marcar todas as recompensas permanentes da campanha: levantar quais existem, comparar com a lista da comunidade e pôr as que faltam na lista do projeto, com a posição conferida no jogo. | Em validação |
+| RF-22 | Marcar todas as recompensas permanentes da campanha: levantar quais existem, comparar com a lista da comunidade e pôr as que faltam na lista do projeto, com a posição conferida no jogo. | Concluído |
 
 Pedido pelo usuário em 17/12/2026. No RF-21, a recompensa é reconhecida pelo nome do ponto, como "(+2 Passive)", "(+30 Spirit)", "(10% Cold Res)", "(+20 Max Life)" ou "(Permanent Bonus)". Pontos do RF-22 devem seguir esse formato para ganhar a cor. Gemas e itens, como o "Res Ring", não são bônus permanente e ficam com a cor comum.
 
-No RF-22, as recompensas dos atos 1 a 6 foram levantadas em 17/12/2026 em cinco guias da versão 1.0 ou próxima (o mais completo é o [Maxroll](https://maxroll.gg/poe2/getting-started/permanent-stats-from-campaign)). Doze pontos que a lista da comunidade já marcava, sem dizer a recompensa, foram renomeados no `extra_points.json`, sem mudar a posição: falta conferi-los no jogo. "Permanent Bonus" também cobre escolhas e bônus de outros tipos (mana, frascos, defesas, espaço de amuleto).
+No RF-22, as recompensas dos atos 1 a 6 foram levantadas em 17/12/2026 em cinco guias da versão 1.0 ou próxima (o mais completo é o [Maxroll](https://maxroll.gg/poe2/getting-started/permanent-stats-from-campaign)). Doze pontos que a lista da comunidade já marcava, sem dizer a recompensa, foram renomeados no `extra_points.json`, sem mudar a posição. "Permanent Bonus" também cobre escolhas e bônus de outros tipos (mana, frascos, defesas, espaço de amuleto).
 
-O usuário confirmou o RF-21 no jogo em 17/12/2026, em Clearfell, e vai conferir o RF-22 com um personagem novo, desde o ato 1.
+O usuário confirmou o RF-21 no jogo em 17/12/2026, em Clearfell. Vai jogar com um personagem novo, desde o ato 1, e avisar se algum ponto do RF-22 estiver errado.
 
-Pendente, a resolver nesse teste:
+Em aberto, ainda sem ponto marcado:
 
 | Ato | Recompensa | Dúvida |
 |---|---|---|

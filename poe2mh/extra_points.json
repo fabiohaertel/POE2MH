@@ -71,7 +71,8 @@
     "Metadata/Terrain/Oriath/Graveyard/Features/Crypt_Transition_01.tdt@x:3-y:4": "Blighted Crypt"
   },
   "G5_8_2": {
-    "Metadata/Terrain/Oriath/OriathCrypt/Feature/BlightCore01.tdtx:2-y:1": "Heart of the Blight (+40 Spirit)"
+    "Metadata/Terrain/Oriath/OriathCrypt/Feature/BlightCore01.tdtx:2-y:1": "",
+    "Metadata/Terrain/Oriath/OriathCrypt/Feature/BlightCore01.tdt@x:2-y:0": "Heart of the Blight (+40 Spirit)"
   },
   "G5_11": {
     "entity:Metadata/Terrain/Gallows/Act5/5_11/Objects/KeyBustDispenser1": "Bust 1",
