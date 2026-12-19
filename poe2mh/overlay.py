@@ -9,6 +9,7 @@ import pyMeow as pm
 
 from . import offsets as O
 from . import window
+from .exits import BREACH, ESSENCE, RITUAL, STRONGBOX, SUPPLY
 from .known import KnownOffsets
 from .memory import GameError, Memory
 from .player import read_position
@@ -28,6 +29,8 @@ _MARKER_RADIUS = 5
 _RARE_RGB = (255, 215, 0)
 _UNIQUE_RGB = (255, 140, 40)
 _MONSTER_RADIUS = 4
+_MECHANIC_RGB = {BREACH: (180, 100, 255), STRONGBOX: (255, 150, 30), ESSENCE: (0, 230, 230), RITUAL: (255, 60, 100),
+                 SUPPLY: (110, 190, 255)}
 # A fonte embutida do pyMeow é ilegível neste tamanho.
 _FONT_FILE = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "segoeuib.ttf")
 _FONT_ID = 1
@@ -77,6 +80,7 @@ class Overlay:
         self._exit_color = pm.new_color(*_EXIT_RGB, 255)
         self._point_color = pm.new_color(*_POINT_RGB, 255)
         self._permanent_color = pm.new_color(*_PERMANENT_RGB, 255)
+        self._mechanic_colors = {name: pm.new_color(*rgb, 255) for name, rgb in _MECHANIC_RGB.items()}
         self._monster_colors = {O.RARE: pm.new_color(*_RARE_RGB, 255), O.UNIQUE: pm.new_color(*_UNIQUE_RGB, 255)}
         pm.load_font(_FONT_FILE, _FONT_ID)
         self._markers: list[tuple[str, float, float, dict]] = []  # nome, ponto da tela e cor
@@ -176,6 +180,8 @@ class Overlay:
                   (self._exit_color, scene.exits))
         self._markers = [(item.name, *to_screen(item.cell, cell, center, scale), color)
                          for color, places in groups for item in places]
+        self._markers[:0] = [(item.name, *to_screen(item.cell, cell, center, scale),
+                              self._mechanic_colors.get(item.name, self._point_color)) for item in scene.mechanics]
         self._monster_dots = self._place_monsters(tracker.monsters, cell, center, scale, width, height)
         return self._place_layer(scene.walkable, scale, (width, height), cell, center)
 

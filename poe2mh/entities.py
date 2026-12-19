@@ -73,7 +73,12 @@ def owned_by(mem: Memory, component: int, entity: int) -> bool:
 
 
 def walk_map(mem: Memory, address: int) -> Iterator[int]:
-    """Endereços das entidades de um std::map.
+    """Endereços das entidades de um std::map."""
+    return (entity for _, entity in walk_ids(mem, address))
+
+
+def walk_ids(mem: Memory, address: int) -> Iterator[tuple[int, int]]:
+    """(id, endereço) das entidades de um std::map. O id não se repete na mesma área.
 
     Nó: +0x00 esquerda, +0x08 pai, +0x10 direita, +0x18 cor, +0x19 sentinela,
     +0x20 id, +0x28 entidade. O jogo altera a árvore durante a leitura, então
@@ -98,6 +103,6 @@ def walk_map(mem: Memory, address: int) -> Iterator[int]:
             continue
         left, _, right = struct.unpack_from("<QQQ", node)
         queue.extend((left, right))
-        entity = struct.unpack_from("<Q", node, 0x28)[0]
+        entity_id, entity = struct.unpack_from("<I4xQ", node, 0x20)
         if looks_like_pointer(entity):
-            yield entity
+            yield entity_id, entity

@@ -30,8 +30,8 @@ from poe2mh.search import search
 from poe2mh.terrain import read_grid, read_terrain
 from poe2mh.tracker import Tracker
 from poe2mh.ui import is_open, map_center, read_chain
-from tests.fake_game import (BOSS_CELL, DOOR_CELL, EXIT_TILE, PLAYER_CELL, RARE_CELL, UNIQUE_CELL,
-                             WORLD_PER_CELL, make_grid)
+from tests.fake_game import (BOSS_CELL, DOOR_CELL, ESSENCE_CELL, EXIT_TILE, FAR_CELL, PLAYER_CELL, RARE_CELL,
+                             RITUAL_CELL, SUPPLY_CELL, UNIQUE_CELL, WORLD_PER_CELL, make_grid)
 
 
 LAYOUT = AreaLayout(local_player=0x5E8, awake_map=0x750, sleeping_map=0x760, terrain=0x940)
@@ -134,6 +134,27 @@ class OverlayTest(unittest.TestCase):
                     world = read_position(mem, monster.render)
                     np.testing.assert_allclose([v / WORLD_PER_CELL for v in world[:2]],
                                                [c + 0.5 for c in cell], atol=0.01)
+
+    def test_remembers_mechanics_until_used(self):
+        with fake_game() as (game, _), Memory(game.pid) as mem:
+            found = search(mem, LAYOUT, want_map=False).located
+            finder = exits.EntityFinder()
+            self.send(game, "mechanics")
+            for _ in range(2):  # a segunda vez vem do cache
+                finder.find(mem, found)
+                # Sem o strongbox aberto, o altar feito, a luz do altar e o modificador; a essência pelo ícone.
+                found_mechanics = sorted((item.name, item.cell) for item in finder.mechanics)
+                self.assertEqual([name for name, _ in found_mechanics],
+                                 [exits.ESSENCE, exits.RITUAL, exits.STRONGBOX, exits.SUPPLY, exits.BREACH])
+                np.testing.assert_allclose([cell for _, cell in found_mechanics],
+                                           [[c + 0.5 for c in ESSENCE_CELL], [c + 0.5 for c in RITUAL_CELL],
+                                            [c + 0.5 for c in FAR_CELL], [c + 0.5 for c in SUPPLY_CELL],
+                                            [55.5, 45.5]], atol=0.01)
+            self.send(game, "unload")
+            finder.find(mem, found)
+            # Perto do jogador, sumir é ter sido usado; longe, o jogo só o descarregou.
+            self.assertEqual(sorted(item.name for item in finder.mechanics),
+                             [exits.RITUAL, exits.STRONGBOX, exits.SUPPLY])
 
     @contextlib.contextmanager
     def tracking(self, mem: Memory, game, offsets: KnownOffsets):
@@ -331,15 +352,29 @@ class ExitsTest(unittest.TestCase):
     def test_boss_sources_in_order(self):
         self.assertEqual(exits._boss_rank("Metadata/Monsters/PrimordialBlightedCore/BossLocation"), 0)
         self.assertEqual(exits._boss_rank("Metadata/MiscellaneousObjects/ArenaLocatorGlobalVariable"), 1)
+        self.assertEqual(exits._boss_rank("Metadata/MiscellaneousObjects/BossLeagueContentMarkerMain"), 2)
         self.assertIsNone(exits._boss_rank("Metadata/MiscellaneousObjects/BossArenaBlocker"))
+
+    def test_boss_place_from_best_source(self):
+        arena = exits.Arena((100, 100), (300, 300))
+        finder = exits.EntityFinder()
+        self.assertEqual(exits.boss_places(finder, (arena,)), (exits.Place("Boss", (200, 200)),))
+        # O marcador dentro da arena vai para o centro dela; fora, fica onde está.
+        finder.boss, finder.boss_rank = exits.Place("Boss", (250, 120)), 2
+        self.assertEqual(exits.boss_places(finder, (arena,)), (exits.Place("Boss", (200, 200)),))
+        self.assertEqual(exits.boss_places(finder, ()), (finder.boss,))
+        # As entidades exatas valem como estão.
+        finder.boss_rank = 0
+        self.assertEqual(exits.boss_places(finder, (arena,)), (finder.boss,))
 
     def test_boss_tile_center_in_maps(self):
         arena = "Metadata/Terrain/Maps/Caves/SulphuricCaverns_Boss_01.tdt"
         tiles = [(f"{arena}x:{x}-y:{y}", 10 + x, 20 + y) for x in range(3) for y in range(2)]
         tiles += [(f"{arena}x:0-y:0", 40, 40), ("Metadata/Terrain/Maps/Caves/HoltenBossStairs.tdtx:0-y:0", 5, 5)]
         info = exits.AreaInfo("MapSulphuricCaverns", "Sulphuric Caverns", ())
-        self.assertEqual(sorted(exits.boss_tiles(tiles, info), key=lambda item: item.cell),
-                         [exits.Place("Boss", (11.5 * 23, 21 * 23)), exits.Place("Boss", (40.5 * 23, 40.5 * 23))])
+        tiles.append(("Metadata/Terrain/Maps/Slick/SlickArena01.tdtx:0-y:0", 60, 60))
+        self.assertEqual(sorted(arena.center.cell for arena in exits.boss_tiles(tiles, info)),
+                         [(11.5 * 23, 21 * 23), (40.5 * 23, 40.5 * 23), (60.5 * 23, 60.5 * 23)])
         self.assertEqual(exits.boss_tiles(tiles, replace(info, id="G1_4")), ())  # só nos mapas
 
     def test_bad_list_is_ignored(self):

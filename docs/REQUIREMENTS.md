@@ -167,7 +167,7 @@ Os interlúdios ficaram de fora: um guia diz que a versão 1.0 os tirou da campa
 | RF-23 | Marcar o chefe dos mapas do endgame, de longe, sem depender da lista da comunidade. | Concluído |
 | RF-24 | Marcar nos mapas do endgame os pontos que a lista da comunidade tiver para eles. | Concluído |
 
-Pedido pelo usuário em 18/12/2026, ao começar o endgame. A lista da comunidade só tem 5 mapas (Bluff, Lost Towers, Mesa, Swamp Tower e Lost Towers sem chefe), e os mapas não têm áreas vizinhas na tabela do jogo, por isso não têm saídas. Mecânicas de liga (Breach, Ritual etc.) ficaram de fora por decisão do usuário.
+Pedido pelo usuário em 18/12/2026, ao começar o endgame. A lista da comunidade só tem 5 mapas (Bluff, Lost Towers, Mesa, Swamp Tower e Lost Towers sem chefe), e os mapas não têm áreas vizinhas na tabela do jogo, por isso não têm saídas. Mecânicas de liga ficaram de fora nesse pedido; algumas vieram depois, na Etapa 11.
 
 No RF-23, o chefe é a entidade cujo caminho termina em `/BossLocation`, marcada como "Boss". No Mausoleum (`MapMausoleum`), em 18/12/2026, ela já estava carregada ao entrar, a cerca de 700 células do jogador: `Metadata/Monsters/PrimordialBlightedCore/BossLocation`, no centro da arena. O caminho muda de chefe para chefe, por isso vale o fim dele. Perto dela havia também `BossLeagueContentMarkerMain`, a cerca de 115 células, e uma fileira de `BossArenaBlocker`, na entrada da arena; não são usados. Vale em qualquer área, inclusive na campanha. A marca continua depois que o chefe morre.
 
@@ -177,11 +177,17 @@ Em 18/12/2026, no Sulphuric Caverns (`MapSulphuricCaverns`), o chefe não foi ma
 2. a entidade `Metadata/MiscellaneousObjects/ArenaLocatorGlobalVariable`, no centro da arena; no Sulphuric Caverns, a 2 células do centro da peça;
 3. só nos mapas (código começando com `Map`): o centro da peça do terreno com `_Boss` no nome, como `SulphuricCaverns_Boss_01.tdt`, de 18 x 18 blocos. As peças estão na memória desde a entrada, então é a estimativa de longe.
 
-Quando uma das duas entidades aparece, a estimativa da peça some, e o lugar não é trocado por uma fonte menos exata. No Sulphuric Caverns também havia os próprios chefes (`MastodonBossMAP`, `BoneCultist_NecromancerBossMAP`), `BossLeagueContentMarkerMain` no canto da arena e `Checkpoint_Endgame_Boss` antes dela; não são usados.
+Quando uma das duas entidades aparece, a estimativa da peça some, e o lugar não é trocado por uma fonte menos exata.
+
+Em 18/12/2026, no Slick (`MapSlick`), o chefe também não foi marcado: não há nenhuma das duas entidades, e a peça da arena é `SlickArena01.tdt`, sem `_Boss`. O usuário pediu uma regra genérica para todos os mapas. A única pista dos três mapas examinados é a entidade `Metadata/MiscellaneousObjects/BossLeagueContentMarkerMain`, dentro da arena e fora do centro: a 115 células do chefe no Mausoleum, a 67 no Sulphuric Caverns e a 57 no Slick. No Mausoleum e no Slick ela já estava carregada na entrada, a mais de 1.000 células do jogador. Por isso:
+
+- ela é a terceira fonte, abaixo das duas entidades exatas;
+- a peça da arena passa a valer também com `Arena` no nome;
+- quando o marcador cai dentro de uma peça da arena, a marca vai para o centro da peça. No Slick, ficou em (1161, 494), no meio da arena; o marcador estava em (1189, 446). No Sulphuric Caverns também havia os próprios chefes (`MastodonBossMAP`, `BoneCultist_NecromancerBossMAP`), `BossLeagueContentMarkerMain` no canto da arena e `Checkpoint_Endgame_Boss` antes dela; não são usados.
 
 O RF-24 já funcionava: a lista é buscada pelo código da área, e os mapas usam o mesmo formato (`MapBluff`).
 
-**Limitação:** só o Mausoleum e o Sulphuric Caverns foram examinados. Num mapa sem nenhuma das duas entidades e cuja peça da arena não tenha `_Boss` no nome, o chefe fica sem a marca. No Mausoleum a peça (`BlightCore01`) não tem esse nome, mas a entidade estava lá desde a entrada.
+**Limitação:** foram examinados o Mausoleum, o Sulphuric Caverns e o Slick. Num mapa sem as três entidades e cuja peça da arena não tenha `_Boss` nem `Arena` no nome, o chefe fica sem a marca. Só com o marcador, a marca fica dentro da arena, mas pode estar a cerca de 100 células do centro.
 
 ## Etapa 10: monstros
 
@@ -194,6 +200,32 @@ Pedido pelo usuário em 18/12/2026 (era a proposta P-05), com a ressalva de não
 O jogo só envia os monstros perto do jogador, mais ou menos a área da tela: eles estão na lista de entidades ativas, que no Mausoleum tinha 36 entidades. A lista adormecida (2.277 entidades) não é usada, porque leva 160 ms para ler e as posições dela estão desatualizadas. Por isso os raros não aparecem no mapa inteiro.
 
 Para não pesar: a lista ativa é percorrida a cada 50 ms na thread do `tracker.py`, e cada entidade é classificada uma vez só e guardada em cache. O desenho só relê a posição dos raros e únicos, a cada quadro. Ficam de fora os mortos, os aliados e os modificadores invisíveis que o jogo põe sobre o raro (`/MonsterMods/`, `/Daemon/`).
+
+## Etapa 11: mecânicas dos mapas
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-26 | Marcar os Unstable Breaches, com o nome e cor própria, assim que o jogo os carregar, e manter a marca até serem usados. | Concluído |
+| RF-27 | Marcar os Strongboxes do mesmo jeito, até serem abertos. | Concluído |
+| RF-28 | Marcar os supply chests do mesmo jeito. | Concluído |
+| RF-29 | Marcar os monstros de essência do mesmo jeito. | Pendente: identificar no jogo |
+| RF-30 | Marcar os Ritual Altars do mesmo jeito, até o ritual terminar. | Concluído |
+
+Pedido pelo usuário em 18/12/2026. A ideia era revelar todos de uma vez, mas o jogo não os tem na memória ao entrar: no Penitentiary (`MapPenitentiary`, 1863 x 1863 células), os monstros só estavam carregados até ~300 células do jogador, os baús até ~250 e o Unstable Breach a 172; só a decoração e os marcadores do chefe cobriam o mapa inteiro. Eles são sorteados, então as peças do terreno também não ajudam. O usuário aceitou o alcance: a marca aparece quando o jogo carrega o objeto, bem antes de ele entrar na tela, e fica depois que o jogador se afasta.
+
+O jogo descarrega esses objetos quando o jogador se afasta, inclusive da lista adormecida (o Unstable Breach sumiu dela a ~540 células). Por isso o maphack guarda os que viu. A marca sai quando o objeto deixa de ser utilizável (`TARGETABLE_ENABLED` zerado: o strongbox aberto e uma garrafa quebrada tinham 0, os baús fechados 1), ou quando some estando perto do jogador, o que só acontece depois de usado.
+
+Identificação, em 18/12/2026:
+- Unstable Breach: `Metadata/Monsters/Breach/Spawners/UnstableBrequelSpawner` ("Brequel" é o nome interno do Breach). Não tem `Targetable`; sai só quando some perto do jogador.
+- Strongbox: `Metadata/Chests/StrongBoxes/BasicStrongboxHigh`, com o ícone de minimapa "Strongbox". Vale qualquer caminho em `/Chests/StrongBoxes/` ou o ícone.
+- Supply chest: no Overlook (`MapOverlook`), do lado de dois fechados, `Metadata/Chests/Conquerors/SuppliesChestCampaign` (ícone "ConquerorsEncounter") e `Metadata/Chests/Conquerors/SmallChest`, com um `GenericGuardWerewolfSpawner` dos guardas. Vale qualquer baú em `/Chests/Conquerors/`, com o nome "Supply Chest", e sai ao ser aberto, como o strongbox. Só estavam carregados perto do jogador. Antes disso, o usuário estava do lado de um strongbox, que não é supply chest.
+- Essência: nenhuma por perto. Por enquanto vale o ícone "Essence" ou `/Essence` no caminho, ideia do projeto C#, sem conferência.
+
+O ícone do minimapa não era lido: o jogo guarda o endereço da linha do ícone sem alinhamento, e `mem.pointer` o recusava. Isso também afetava as chaves `minimap:` da lista da comunidade.
+
+RF-30, pedido pelo usuário em 18/12/2026, do lado de um altar no Backwash (`MapBackwash`). O altar é `Metadata/Terrain/Leagues/Ritual/RitualRuneObject`, e ao contrário das outras mecânicas está na lista ativa desde a entrada: os três do mapa estavam lá, um a 859 células do jogador, como o projeto C# também viu. Então ele aparece de longe. No mesmo lugar há a luz (`RitualRuneLight`) e a cópia com ícone (`RitualRuneInteractable`, ícone "RitualRune"), que só carrega perto e não é usada, para não duplicar a marca. O primeiro valor do vetor de estados do `StateMachine` (`STATE_MACHINE_STATES`) é 3 quando o ritual terminou: os dois altares feitos tinham 3, e a cópia de um deles o ícone "RitualRuneFinished"; o altar ainda não feito tinha 1. Altar terminado não é marcado.
+
+**Desempenho:** a verificação entra na passada que já existe a cada ~1 s pelas duas listas de entidades, com o mesmo cache por tipo; só os objetos dessas mecânicas são relidos, uma posição e um byte cada. No Backwash, com 5.042 entidades na lista adormecida, essa passada levava 130 ms, por ler o nó e o tipo de cada entidade; passou a guardar as que não interessam pelo id e endereço, sem reler o tipo, e caiu para 33 ms.
 
 ## Restrições
 

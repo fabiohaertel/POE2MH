@@ -13,8 +13,9 @@ import numpy as np
 import psutil
 
 from .door_memory import DoorMemory, still_open
-from .exits import (EXTRA_FILE, AreaInfo, Door, EntityFinder, Place, boss_tiles, combine, entity_labels, load_list,
-                    merge, read_area_info, read_tiles, read_unturned_tiles, tile_places, with_doors)
+from .exits import (EXTRA_FILE, Arena, AreaInfo, Door, EntityFinder, Place, boss_places, boss_tiles, combine,
+                    entity_labels, load_list, merge, read_area_info, read_tiles, read_unturned_tiles, tile_places,
+                    with_doors)
 from .game_state import current_area, current_large_map
 from .known import KnownOffsets
 from .memory import Memory
@@ -41,6 +42,7 @@ class Scene:
     walkable: np.ndarray  # 255 = chão, 0 = parede
     exits: tuple[Place, ...] = ()
     points: tuple[Place, ...] = ()  # chefes e pontos importantes
+    mechanics: tuple[Place, ...] = ()  # breaches, strongboxes etc. ainda não usados
 
 
 class Tracker(threading.Thread):
@@ -72,7 +74,7 @@ class Tracker(threading.Thread):
         self._remembered: tuple[Place, ...] = ()  # portas vistas em outras visitas
         self._doors: dict[Place, Door] = {}
         self._tile_points: tuple[Place, ...] = ()
-        self._boss_tiles: tuple[Place, ...] = ()  # estimativa do chefe nos mapas
+        self._boss_tiles: tuple[Arena, ...] = ()  # arena do chefe nos mapas
         self._entity_points: dict[str, Place] = {}
         self._info: AreaInfo | None = None
         self._tiles: list[tuple[str, int, int]] = []
@@ -132,8 +134,8 @@ class Tracker(threading.Thread):
         self._estimate_places()
 
     def _publish(self, located: Located, grid: np.ndarray, exits: tuple[Place, ...] = (),
-                 points: tuple[Place, ...] = ()) -> None:
-        self.scene = Scene(located, (grid > 0).astype(np.uint8) * 255, exits, points)
+                 points: tuple[Place, ...] = (), mechanics: tuple[Place, ...] = ()) -> None:
+        self.scene = Scene(located, (grid > 0).astype(np.uint8) * 255, exits, points, mechanics)
 
     def _estimate_places(self) -> None:
         """Só depois de publicar o mapa: ele não espera por saídas e pontos."""
@@ -163,16 +165,17 @@ class Tracker(threading.Thread):
             self._memory.learn(self._info.id, self._tiles, doors)
         remembered = [Door(item, True) for item in still_open(self._remembered, doors)]
         exits = with_doors(with_doors(self._estimates, remembered), doors)
-        boss = self._entity_finder.boss
-        # A entidade corrige a estimativa; a do chefe some toda, porque a peça pode ser grande.
-        points = merge([*self._entity_points.values(), *((boss,) if boss else self._boss_tiles), *self._tile_points])
-        if (exits, points) == (self.scene.exits, self.scene.points):
+        boss = boss_places(self._entity_finder, self._boss_tiles)
+        points = merge([*self._entity_points.values(), *boss, *self._tile_points])  # a entidade corrige a estimativa
+        mechanics = self._entity_finder.mechanics
+        if (exits, points, mechanics) == (self.scene.exits, self.scene.points, self.scene.mechanics):
             return
-        for title, new, old in (("Saídas", exits, self.scene.exits), ("Pontos", points, self.scene.points)):
+        for title, new, old in (("Saídas", exits, self.scene.exits), ("Pontos", points, self.scene.points),
+                                ("Mecânicas", mechanics, self.scene.mechanics)):
             names = sorted(item.name for item in new)
             if names != sorted(item.name for item in old):
                 print(f"{title}: " + ", ".join(names))
-        self.scene = replace(self.scene, exits=exits, points=points)
+        self.scene = replace(self.scene, exits=exits, points=points, mechanics=mechanics)
 
     def _still_here(self) -> bool:
         """O mapa carregado ainda é o da área em que o jogador está?"""
@@ -195,7 +198,7 @@ class Tracker(threading.Thread):
             if grid is not None:
                 self._grid_confirmed = True
                 if not np.array_equal(grid > 0, self.scene.walkable > 0):
-                    self._publish(located, grid, self.scene.exits, self.scene.points)
+                    self._publish(located, grid, self.scene.exits, self.scene.points, self.scene.mechanics)
                 self._estimate_places()
                 return True
         self._update_places()

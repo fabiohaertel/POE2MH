@@ -69,7 +69,7 @@ Windows x64, Python 3.11.
 | `poe2mh/terrain.py` | padrão do terreno e leitura da grade |
 | `poe2mh/entities.py` | entidades, componentes e `std::map` |
 | `poe2mh/player.py` | jogador, área atual, troca de área e redescoberta de offsets |
-| `poe2mh/exits.py` | saídas e pontos importantes: peças do terreno e, quando carregadas, as entidades |
+| `poe2mh/exits.py` | saídas e pontos importantes: peças do terreno e, quando carregadas, as entidades; também as mecânicas dos mapas (breach, strongbox, supply chest, ritual), guardadas até serem usadas |
 | `poe2mh/extra_points.json` | pontos nossos que faltam na lista da comunidade ou a corrigem, no mesmo formato; nome vazio anula a chave dela; `peça.tdt@x:2-y:9` é o bloco da peça sem giro, para peças sem simetria; editável à mão |
 | `poe2mh/monsters.py` | monstros raros e únicos da lista de entidades ativas, com cache por entidade |
 | `poe2mh/door_memory.py` | lembra as portas já vistas, em `data/doors.json` (fora do git, pode apagar) |
@@ -117,6 +117,8 @@ Se os offsets não levarem ao mapa em 3 s, o overlay só avisa para rodar o `off
 - O jogo mantém portas desativadas de outros momentos da história, às vezes várias para o mesmo destino (Ziggurat Encampment tem 3 para Temple of Kopec). `TARGETABLE_ENABLED` as distingue.
 - Entidades que só põem um ícone no mapa do jogo não têm `Render`, mas o `Positioned` traz a posição (`POSITIONED_WORLD`, conferido com 61 entidades). Em Apex of Filth elas estavam carregadas com o jogador a mais de 800 células.
 - A área aponta para a linha dela na tabela WorldAreas (`AREA_WORLD_AREA`), que traz os nomes oficiais das vizinhas. Os textos da tabela ficam em endereços não alinhados, que `mem.pointer` recusa.
+- Breach, strongbox, essência e os monstros só existem na memória até ~300 células do jogador, e o jogo os tira também da lista adormecida ao se afastar; só a decoração, os marcadores do chefe e os altares de Ritual cobrem o mapa inteiro. Por isso as mecânicas ficam guardadas no `EntityFinder`.
+- A lista adormecida passa de 5.000 entidades em mapas grandes (Backwash). Duas leituras por entidade custavam 130 ms a cada segundo na thread do tracker; por isso o `EntityFinder` guarda as que não interessam por (id, endereço) e nem relê o tipo delas.
 - Criar a janela do pyMeow rouba o foco; escondê-la em seguida o devolve.
 
 ## Lista de saídas e pontos importantes
@@ -131,6 +133,6 @@ Se os offsets antigos não servirem, o maphack mostra um aviso no lugar do mapa.
 
 1. Entre em uma área e rode `python -m offset_scan`. Ele só grava se tudo passar na conferência.
 2. Reinicie o jogo, entre em uma área e rode de novo, para confirmar.
-3. Se "Terreno e jogador" falhar, mudaram os offsets de terreno, entidade ou componente em `offsets.py`. Se "Mapa grande" falhar, ou o overlay ficar desalinhado, confira os `UI_*`. O `offset_scan` não redescobre esses, nem os das saídas (`AREA_WORLD_AREA`, `WORLD_AREA_*`, `TILE_*`, inclusive `TILE_TURNS`, `TRANSITION_TARGET`, `TARGETABLE_ENABLED`) dos pontos (`POSITIONED_WORLD`, `MINIMAP_ICON_ROW`) e dos monstros (`MAGIC_RARITY`, `LIFE_MAX`, `POSITIONED_REACTION`).
+3. Se "Terreno e jogador" falhar, mudaram os offsets de terreno, entidade ou componente em `offsets.py`. Se "Mapa grande" falhar, ou o overlay ficar desalinhado, confira os `UI_*`. O `offset_scan` não redescobre esses, nem os das saídas (`AREA_WORLD_AREA`, `WORLD_AREA_*`, `TILE_*`, inclusive `TILE_TURNS`, `TRANSITION_TARGET`, `TARGETABLE_ENABLED`) dos pontos (`POSITIONED_WORLD`, `MINIMAP_ICON_ROW`) dos monstros (`MAGIC_RARITY`, `LIFE_MAX`, `POSITIONED_REACTION`) e do Ritual (`STATE_MACHINE_STATES`).
 
 Para as estruturas, consulte no projeto C# (`C:\DEV\workspaceClaude\PoE2-MapRadar`): `MapScan/AreaLayout.cs`, `LocalPlayer.cs`, `EntityReader.cs`, `TerrainFinder.cs`, `UiFinder.cs` e `MapView/OverlayForm.cs`.

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import offsets as O
-from .entities import owned_by, read_entity, read_text, read_wstring, walk_map
+from .entities import owned_by, read_entity, read_text, read_wstring, walk_ids
 from .memory import Memory, looks_like_pointer
 from .player import Located, read_position
 from .terrain import Terrain
@@ -39,13 +39,30 @@ _ENTITY, _ICON = "entity:", "minimap:"
 # - ".../PrimordialBlightedCore/BossLocation" no Mausoleum, já na entrada; o caminho muda de chefe
 #   para chefe, o fim não;
 # - o centro da arena no Sulphuric Caverns, que não tem a anterior;
+# - um marcador dentro da arena, fora do centro (50 a 115 células), visto nos três mapas
+#   examinados (Mausoleum, Sulphuric Caverns e Slick), já na entrada;
 # - nos mapas, antes de as entidades carregarem: o centro da peça do terreno da arena, como
-#   "SulphuricCaverns_Boss_01.tdt". No Mausoleum a peça (BlightCore01) não tem esse nome.
+#   "SulphuricCaverns_Boss_01.tdt" ou "SlickArena01.tdt". No Mausoleum a peça (BlightCore01) não tem
+#   esse nome. Se o marcador cai dentro de uma delas, vale o centro dela, que é mais exato.
 _BOSS = "Boss"
 _BOSS_SUFFIX = "/BossLocation"
 _ARENA_CENTER = "Metadata/MiscellaneousObjects/ArenaLocatorGlobalVariable"
-_BOSS_TILE = re.compile(r"_boss[_.\d]", re.IGNORECASE)
+_ARENA_MARKER = "Metadata/MiscellaneousObjects/BossLeagueContentMarkerMain"
+_BOSS_TILE = re.compile(r"_boss[_.\d]|arena", re.IGNORECASE)
 _MAP_AREA = "Map"  # código das áreas do endgame
+
+# Mecânicas dos mapas (RF-26 a RF-30): nome, caminho da entidade e ícone do minimapa que as indicam.
+# O jogo só as carrega perto do jogador (~170 a 300 células) e as descarrega ao se afastar, por isso
+# ficam guardadas. Saem quando deixam de ser utilizáveis, ou quando somem com o jogador perto.
+# O altar de Ritual é exceção: está carregado desde a entrada, em qualquer distância.
+BREACH, STRONGBOX, ESSENCE, RITUAL, SUPPLY = "Unstable Breach", "Strongbox", "Essence", "Ritual", "Supply Chest"
+_MECHANICS = ((BREACH, re.compile(r"/UnstableBrequel"), ""),
+              (RITUAL, re.compile(r"/Leagues/Ritual/RitualRuneObject$"), ""),  # não a luz nem a cópia com ícone
+              (STRONGBOX, re.compile(r"/Chests/StrongBoxes/", re.IGNORECASE), "Strongbox"),
+              (SUPPLY, re.compile(r"/Chests/Conquerors/"), ""),  # o principal e os pequenos em volta
+              (ESSENCE, re.compile(r"/Essence", re.IGNORECASE), "Essence"))
+_NOT_MECHANIC = ("/MonsterMods/", "/Daemon/")  # modificadores invisíveis sobre os monstros
+_GONE_NEAR_CELLS = 150  # bem dentro do alcance em que o jogo mantém as entidades
 
 # Só na nossa lista: "peça.tdt@x:2-y:9" é o bloco com a peça sem giro nem espelho. As chaves da
 # comunidade não desfazem o espelho: em peças sem simetria, o bloco muda de lugar a cada sorteio.
@@ -222,15 +239,32 @@ class EntityFinder:
         self._labels = labels or {}
         self._has_icons = any(key.startswith(_ICON) for key in self._labels)
         self._useful: dict[int, bool] = {}
+        # Entidades que não interessam, por (id, endereço): nem o tipo delas é relido. São milhares.
+        self._skip: set[tuple[int, int]] = set()
+        self._mechanic: dict[int, str] = {}  # tipo de entidade -> mecânica, "" se não é uma
+        # Mecânicas vistas e ainda não usadas: endereço -> (tipo da entidade, lugar).
+        self._mechanics: dict[int, tuple[int, Place]] = {}
         # O lugar do chefe fica, mesmo que a entidade seja descarregada, e só é trocado por um mais exato.
         self.boss: Place | None = None
-        self._boss_rank = len(_BOSS_SOURCES)
+        self.boss_rank = len(_BOSS_SOURCES)
+
+    @property
+    def mechanics(self) -> tuple[Place, ...]:
+        return tuple(place for _, place in self._mechanics.values())
 
     def find(self, mem: Memory, located: Located) -> tuple[list[Door], list[Place]]:
-        doors, points = [], []
+        doors, points, listed = [], [], set()
         for entities in (located.layout.awake_map, located.layout.sleeping_map):
-            for address in walk_map(mem, located.area + entities):
+            for key in walk_ids(mem, located.area + entities):
+                address = key[1]
+                listed.add(address)
+                if key in self._skip:
+                    continue
                 kind = mem.pointer(address + O.ENTITY_DETAILS)  # o mesmo para entidades iguais
+                if kind and address in self._mechanics and self._mechanics[address][0] != kind:
+                    del self._mechanics[address]  # endereço reaproveitado por outra entidade
+                if kind and self._useful.get(kind) is False:
+                    self._skip.add(key)
                 if not kind or self._useful.get(kind) is False:
                     continue
                 entity = read_entity(mem, address)
@@ -240,17 +274,61 @@ class EntityFinder:
                 label = self._labels.get(_ENTITY + entity.path, "")
                 rank = _boss_rank(entity.path)  # como o resto, só testado uma vez por tipo de entidade
                 has_icon = self._has_icons and "MinimapIcon" in entity.components
-                self._useful[kind] = bool(is_door or label or has_icon or rank is not None)
+                if kind not in self._mechanic:
+                    self._mechanic[kind] = _mechanic_of(mem, address, entity)
+                mechanic = self._mechanic[kind]
+                self._useful[kind] = bool(is_door or label or has_icon or rank is not None or mechanic)
+                if mechanic:
+                    self._see_mechanic(mem, address, kind, mechanic, entity.components, located.terrain)
                 if is_door and (door := _read_door(mem, address, entity.components, located.area)):
                     doors.append(door)
                 if has_icon and not label:
                     label = self._labels.get(_ICON + _read_icon(mem, address, entity.components), "")
                 if label and (cell := _read_cell(mem, address, entity.components, located.terrain)):
                     points.append(Place(label, cell))
-                if rank is not None and rank < self._boss_rank and (cell := _read_cell(
+                if rank is not None and rank < self.boss_rank and (cell := _read_cell(
                         mem, address, entity.components, located.terrain)):
-                    self.boss, self._boss_rank = Place(_BOSS, cell), rank
+                    self.boss, self.boss_rank = Place(_BOSS, cell), rank
+        self._forget_gone(listed, located.current_position(mem))
         return doors, points
+
+    def _see_mechanic(self, mem: Memory, address: int, kind: int, name: str, components: dict[str, int],
+                      terrain: Terrain) -> None:
+        targetable = components.get("Targetable", 0)
+        if targetable and owned_by(mem, targetable, address) and \
+                mem.read(targetable + O.TARGETABLE_ENABLED, 1) == b"\0":
+            self._mechanics.pop(address, None)  # aberto, quebrado ou já ativado
+        elif name == RITUAL and _first_state(mem, address, components) == O.RITUAL_DONE:
+            self._mechanics.pop(address, None)
+        elif cell := _read_cell(mem, address, components, terrain):
+            self._mechanics[address] = kind, Place(name, cell)
+
+    def _forget_gone(self, listed: set[int], world: tuple[float, float, float] | None) -> None:
+        """Sumiu com o jogador perto: foi usado. Longe, é só o jogo que a descarregou."""
+        if world is None:
+            return
+        player = world[0] / O.WORLD_PER_CELL, world[1] / O.WORLD_PER_CELL
+        for address, (_, place) in list(self._mechanics.items()):
+            if address not in listed and math.dist(place.cell, player) < _GONE_NEAR_CELLS:
+                del self._mechanics[address]
+
+
+def _first_state(mem: Memory, address: int, components: dict[str, int]) -> int | None:
+    machine = components.get("StateMachine", 0)
+    states = mem.unpack(machine + O.STATE_MACHINE_STATES, "<QQ") if owned_by(mem, machine, address) else None
+    if not states or not looks_like_pointer(states[0]) or not states[0] + 4 <= states[1] <= states[0] + 0x400:
+        return None
+    value = mem.unpack(states[0], "<i")
+    return value[0] if value else None
+
+
+def _mechanic_of(mem: Memory, address: int, entity) -> str:
+    """Nome da mecânica que a entidade indica, ou vazio."""
+    if any(part in entity.path for part in _NOT_MECHANIC):
+        return ""
+    icon = _read_icon(mem, address, entity.components) if "MinimapIcon" in entity.components else ""
+    return next((name for name, path, prefix in _MECHANICS
+                 if path.search(entity.path) or (prefix and icon.startswith(prefix))), "")
 
 
 def _boss_rank(path: str) -> int | None:
@@ -258,11 +336,39 @@ def _boss_rank(path: str) -> int | None:
     return next((rank for rank, matches in enumerate(_BOSS_SOURCES) if matches(path)), None)
 
 
-_BOSS_SOURCES = (lambda path: path.endswith(_BOSS_SUFFIX), lambda path: path == _ARENA_CENTER)
+_BOSS_SOURCES = (lambda path: path.endswith(_BOSS_SUFFIX), lambda path: path == _ARENA_CENTER,
+                 lambda path: path == _ARENA_MARKER)
+_MARKER_RANK = 2
 
 
-def boss_tiles(tiles: list[tuple[str, int, int]], info: AreaInfo) -> tuple[Place, ...]:
-    """Nos mapas, o centro de cada peça da arena do chefe: estimativa até as entidades carregarem."""
+@dataclass(frozen=True)
+class Arena:
+    """Peça do terreno da arena do chefe, em células."""
+
+    low: tuple[float, float]
+    high: tuple[float, float]
+
+    @property
+    def center(self) -> Place:
+        return Place(_BOSS, ((self.low[0] + self.high[0]) / 2, (self.low[1] + self.high[1]) / 2))
+
+    def __contains__(self, cell: tuple[float, float]) -> bool:
+        return all(low <= value <= high for low, value, high in zip(self.low, cell, self.high))
+
+
+def boss_places(finder: "EntityFinder", arenas: tuple[Arena, ...]) -> tuple[Place, ...]:
+    """O lugar do chefe pela melhor fonte que se tem até agora."""
+    if finder.boss is None:
+        return tuple(arena.center for arena in arenas)
+    if finder.boss_rank == _MARKER_RANK:  # o marcador fica fora do centro da arena
+        for arena in arenas:
+            if finder.boss.cell in arena:
+                return (arena.center,)
+    return (finder.boss,)
+
+
+def boss_tiles(tiles: list[tuple[str, int, int]], info: AreaInfo) -> tuple[Arena, ...]:
+    """Nos mapas, as peças da arena do chefe: estimativa até as entidades carregarem."""
     if not info.id.startswith(_MAP_AREA):
         return ()
     blocks = {}  # (x, y) -> peça
@@ -270,7 +376,7 @@ def boss_tiles(tiles: list[tuple[str, int, int]], info: AreaInfo) -> tuple[Place
         path = key.split(".tdt", 1)[0]
         if _BOSS_TILE.search(path.rsplit("/", 1)[-1] + ".tdt"):
             blocks[x, y] = path
-    places = []
+    arenas = []
     while blocks:  # uma peça pode aparecer mais de uma vez: blocos vizinhos são a mesma
         start, path = blocks.popitem()
         group, queue = [start], [start]
@@ -282,15 +388,16 @@ def boss_tiles(tiles: list[tuple[str, int, int]], info: AreaInfo) -> tuple[Place
                     group.append(near)
                     queue.append(near)
         xs, ys = [x for x, _ in group], [y for _, y in group]
-        places.append(Place(_BOSS, ((min(xs) + max(xs) + 1) / 2 * O.CELLS_PER_TILE,
-                                    (min(ys) + max(ys) + 1) / 2 * O.CELLS_PER_TILE)))
-    return tuple(places)
+        arenas.append(Arena((min(xs) * O.CELLS_PER_TILE, min(ys) * O.CELLS_PER_TILE),
+                            ((max(xs) + 1) * O.CELLS_PER_TILE, (max(ys) + 1) * O.CELLS_PER_TILE)))
+    return tuple(arenas)
 
 
 def _read_icon(mem: Memory, address: int, components: dict[str, int]) -> str:
     icon = components["MinimapIcon"]
-    row = mem.pointer(icon + O.MINIMAP_ICON_ROW) if owned_by(mem, icon, address) else None
-    text = mem.unpack(row, "<Q") if row else None
+    # A linha fica em endereço não alinhado, que `mem.pointer` recusaria.
+    row = mem.unpack(icon + O.MINIMAP_ICON_ROW, "<Q") if owned_by(mem, icon, address) else None
+    text = mem.unpack(row[0], "<Q") if row and row[0] else None
     return read_text(mem, text[0]) if text else ""
 
 

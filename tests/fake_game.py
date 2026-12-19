@@ -21,6 +21,9 @@ EXIT_TILE = (6, 5)
 DOOR_CELL = (60, 130)  # longe da peça que a lista indica
 BOSS_CELL = (120, 30)  # lugar do chefe, longe do "Boss" da lista
 RARE_CELL, UNIQUE_CELL = (70, 20), (90, 25)
+FAR_CELL, ESSENCE_CELL = (200, 150), (80, 30)  # a mais de 150 células do jogador e perto dele
+RITUAL_CELL = (205, 5)  # a mais de 150 células do jogador
+SUPPLY_CELL = (190, 140)  # idem
 WORLD_PER_CELL = 250 / 23
 MAP_KIND = 0x393E728
 _keep = []
@@ -111,20 +114,35 @@ def make_monster(area: int, path: str, rarity: int, cell: tuple[int, int],
     return entity
 
 
-def make_landmark(area: int, path: str, icon_id: str, cell: tuple[int, int]) -> int:
-    """Entidade invisível que só põe um ícone no mapa: sem Render, com a posição no Positioned."""
+def make_landmark(area: int, path: str, icon_id: str, cell: tuple[int, int], enabled: bool | None = None,
+                  state: int | None = None) -> int:
+    """Entidade invisível que só põe um ícone no mapa: sem Render, com a posição no Positioned.
+
+    Com `enabled`, tem também Targetable, como os baús: 0 depois de aberto. Com `state`,
+    StateMachine, com esse valor no primeiro estado, como o altar de Ritual: 3 depois de feito.
+    """
     entity, details, lookup = alloc(0x100), alloc(0x80), alloc(0x80)
-    icon, positioned = alloc(0x100), alloc(0x500)
+    parts = {b"MinimapIcon": alloc(0x100), b"Positioned": alloc(0x500)}
+    if enabled is not None:
+        parts[b"Targetable"] = alloc(0x90)
+    if state is not None:
+        parts[b"StateMachine"] = alloc(0x180)
+    icon, positioned = parts[b"MinimapIcon"], parts[b"Positioned"]
     put(details + 0x08, "<QQQQ", put_bytes(path.encode("utf-16-le")), 0, len(path), len(path))
     put(details + 0x28, "<Q", lookup)
-    names = [put_bytes(name.ljust(64, b"\0")) for name in (b"MinimapIcon", b"Positioned")]
+    names = [put_bytes(name.ljust(64, b"\0")) for name in parts]
     entries = put_bytes(b"".join(struct.pack("<Qi4x", name, i) for i, name in enumerate(names)))
-    put(lookup + 0x28, "<QQ", entries, entries + 32)
-    components = put_bytes(struct.pack("<QQ", icon, positioned))
-    put(entity + 0x08, "<QQQ", details, components, components + 16)
-    for component in (icon, positioned):
+    put(lookup + 0x28, "<QQ", entries, entries + 16 * len(names))
+    components = put_bytes(struct.pack(f"<{len(parts)}Q", *parts.values()))
+    put(entity + 0x08, "<QQQ", details, components, components + 8 * len(parts))
+    for component in parts.values():
         put(component + 0x08, "<Q", entity)
-    row = alloc(0x40)
+    if enabled is not None:
+        put(parts[b"Targetable"] + 0x69, "<B", enabled)
+    if state is not None:
+        states = put_bytes(struct.pack("<ii", state, 0))
+        put(parts[b"StateMachine"] + 0x160, "<QQ", states, states + 8)
+    row = alloc(0x40) + 2  # o jogo a deixa em endereço não alinhado
     put(row, "<Q", put_bytes(icon_id.encode("utf-16-le") + b"\0" * 256))
     put(icon + 0x20, "<Q", row)
     put(positioned + 0x4B4, "<2f", *((c + 0.5) * WORLD_PER_CELL for c in cell))
@@ -298,6 +316,21 @@ def main() -> None:
                 make_monster(area, "Metadata/Monsters/Rat/Rat", 2, (30, 30), life=(100, 0)),  # morto
                 make_monster(area, "Metadata/Monsters/Rat/Rat", 2, (40, 40), reaction=0x81),  # aliado
                 make_monster(area, "Metadata/Monsters/MonsterMods/Aura", 2, RARE_CELL)])
+        elif line.strip() in ("mechanics", "unload"):
+            # "unload": o jogo descarrega tudo; o breach estava perto do jogador, o strongbox longe.
+            make_map(area + 0x760 + shift, [] if line.strip() == "unload" else [
+                alloc(0x100),
+                make_landmark(area, "Metadata/Chests/StrongBoxes/ArcanistStrongbox", "", FAR_CELL, True),
+                make_landmark(area, "Metadata/Chests/StrongBoxes/BasicStrongbox", "Strongbox", (60, 50), False),
+                make_landmark(area, "Metadata/Monsters/Breach/Spawners/UnstableBrequelSpawner", "", (55, 45)),
+                make_landmark(area, "Metadata/Chests/Conquerors/SuppliesChestCampaign", "ConquerorsEncounter",
+                              SUPPLY_CELL, True),
+                make_landmark(area, "Metadata/Chests/Conquerors/SmallChest", "", (45, 35), False),  # aberto
+                make_landmark(area, "Metadata/Objects/Monolith", "EssenceMonolith", ESSENCE_CELL),
+                make_landmark(area, "Metadata/Terrain/Leagues/Ritual/RitualRuneObject", "", RITUAL_CELL, state=1),
+                make_landmark(area, "Metadata/Terrain/Leagues/Ritual/RitualRuneObject", "", (40, 50), state=3),
+                make_landmark(area, "Metadata/Terrain/Leagues/Ritual/RitualRuneLight", "", RITUAL_CELL, state=1),
+                make_landmark(area, "Metadata/Monsters/MonsterMods/EssenceAura", "", (30, 30))])
         elif line.strip() == "remap":
             large_map = remake_large_map(large_map, container)
         elif line.strip() == "toggle":
