@@ -13,13 +13,19 @@ Maphack do Path of Exile 2 em Python, no estilo do Diablo 2: lê na memória do 
 
 - **Mapa completo:** mostra os traçados da área inteira assim que você entra nela.
 - **Alinhado ao mapa do jogo:** acompanha o movimento do personagem, o zoom e o arrasto com as setas. Aparece e some junto com o mapa grande (Tab).
+- **Opacidade ajustável:** escolha no `config.toml` o quanto os traçados do mapa aparecem.
 - **Saídas:** marcadas em amarelo, com o nome da área de destino, mesmo as distantes.
 - **Chefes e pontos importantes:** baús, altares, missões e escadas, marcados em vermelho-claro, com o nome. Em The Venom Crypts, o venom da missão e o Vaal Beacon também são marcados, e um lugar ainda não identificado aparece como "Ponto 1". Alguns pontos que a lista da comunidade põe no lugar errado são corrigidos, em Clearfell, The Grelwood, Tomb of the Consort, Volcanic Warrens, Solitary Confinement, Shrike Island, Arastas, Blighted Crypt e The Undercroft.
 - **Chefe dos mapas do endgame:** marcado como "Boss" assim que você entra no mapa, mesmo longe.
 - **Monstros raros e únicos:** um ponto amarelo sobre cada raro e laranja sobre cada único, acompanhando o movimento deles. Somem ao morrer.
 - **Unstable Breaches e Strongboxes:** marcados com o nome, em roxo e em laranja, assim que o jogo os carrega, bem antes de entrarem na tela. A marca fica quando você se afasta e some depois que o breach é usado ou o strongbox é aberto.
 - **Supply Chests:** marcados como "Supply Chest", em azul, do mesmo jeito que os Strongboxes, até serem abertos.
+- **Delirium Mirror:** marcado como "Delirium Mirror", em branco, quando você chega perto. Depois de ativado, continua no mapa, em cinza, como "Delirium Mirror (used)". A marca fica quando você se afasta.
+- **Espelhos menores do Delirium:** os que surgem pelo caminho depois de ativar o Delirium Mirror são marcados como "Fracturing Mirror", em lilás, assim que o jogo os cria. A marca some quando o espelho quebra.
 - **Ritual Altars:** marcados como "Ritual", em vermelho, no mapa inteiro, desde a entrada. Os altares já feitos não aparecem.
+- **Cristais da Trial of the Sekhemas:** marcados como "Crystal", em ciano, no andar inteiro, desde a entrada. Os já clicados continuam no mapa, em cinza, como "Crystal (used)".
+- **Alavancas da Trial of the Sekhemas:** marcadas como "Lever", em verde-limão, a umas 200 células do personagem. A marca fica quando você se afasta, e as já puxadas viram "Lever (used)", em cinza. As portas que elas abrem aparecem como "Door", em rosa, e viram "Door (open)", em cinza. Uma porta aberta de longe só muda no mapa quando você volta a chegar perto dela.
+- **Salas da Trial of the Sekhemas:** a saída de cada sala ("Room Exit", em amarelo) e as salas com cronômetro ("Timer Room", em vermelho) aparecem no andar inteiro. As fontes ("Fountain"), os baús ("Chest") e as gotas de Sacred Water aparecem quando você chega perto e somem depois de usados.
 - **Recompensas permanentes:** os pontos que dão um bônus permanente, como passiva, Spirit, resistência ou vida, aparecem em verde, com a recompensa no nome.
 - **Troca de área rápida:** o novo mapa aparece em até 0,5 s depois que o jogo carrega a área.
 - **Atualização após patches:** o `offset_scan` encontra e valida os novos endereços de memória.
@@ -60,6 +66,14 @@ Com o jogo aberto e o personagem em uma área:
 
 Se o jogo roda como administrador, abra o terminal do mesmo jeito.
 
+### Configuração
+
+Edite o `config.toml`, na raiz do projeto, e depois feche e abra o maphack:
+
+| Opção | O que faz |
+|---|---|
+| `opacidade` | Opacidade dos traçados do mapa, de 0 (invisível) a 100 (cor cheia). O padrão é 90. As marcas e os monstros não mudam. |
+
 ### Depois de um patch
 
 Se aparecer um aviso no lugar do mapa:
@@ -72,11 +86,12 @@ Se o `offset_scan` falhar, o patch mudou estruturas que ele não redescobre, e o
 ## Limitações
 
 - Antes de você chegar perto, a posição de uma saída é uma estimativa e pode errar um pouco.
-- Cidades e a maioria dos mapas de endgame não estão na lista. Nelas não há pontos importantes, e as saídas só aparecem de perto ou se já foram vistas. Nos mapas aparecem o chefe, os Unstable Breaches, os Strongboxes, os Supply Chests e os Ritual Altars; as outras mecânicas de liga não são marcadas.
+- Cidades e a maioria dos mapas de endgame não estão na lista. Nelas não há pontos importantes, e as saídas só aparecem de perto ou se já foram vistas. Nos mapas aparecem o chefe, os Unstable Breaches, os Strongboxes, os Supply Chests, o Delirium Mirror, os espelhos menores do Delirium e os Ritual Altars; as outras mecânicas de liga não são marcadas.
 - Em alguns mapas, a marca do chefe fica dentro da arena, mas não no centro exato. Se o mapa não tiver nenhuma das pistas que o maphack usa, o chefe não é marcado; até agora foram conferidos o Mausoleum, o Sulphuric Caverns e o Slick.
 - Alguns chefes faltam na lista e não são marcados.
 - Pontos já concluídos continuam marcados.
-- Unstable Breaches, Strongboxes e Supply Chests não aparecem no mapa inteiro ao entrar: o jogo só os informa a umas 200 ou 300 células do personagem. Os que você já passou perto continuam marcados.
+- Unstable Breaches, Strongboxes, Supply Chests, o Delirium Mirror e os espelhos menores não aparecem no mapa inteiro ao entrar: o jogo só os informa a umas 200 ou 300 células do personagem. Os que você já passou perto continuam marcados.
+- Na Trial of the Sekhemas, "Room Exit" e "Timer Room" continuam marcados nas salas já feitas. As alavancas não aparecem de longe. Armadilhas e o chefe do andar não são marcados. Só os dois primeiros andares foram examinados.
 - Os monstros raros e únicos só aparecem perto do personagem, mais ou menos na área da tela: o jogo não informa os que estão longe.
 - Só ficam em verde as recompensas permanentes já identificadas. Faltam ao menos a carta de Deshar e Dark Mists, em Journey's End.
 

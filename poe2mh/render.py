@@ -12,7 +12,7 @@ from . import offsets as O
 
 # Traçado do overlay.
 OUTLINE_RGB = (120, 200, 230)
-OUTLINE_OPACITY = 0.9
+OUTLINE_OPACITY = 0.9  # padrão; o config.toml pode mudar
 OUTLINE_PIXELS = 1.6
 
 
@@ -90,7 +90,8 @@ class Layer:
 
 
 def build_layer(walkable: np.ndarray, scale: float, screen: tuple[int, int],
-                cell: tuple[float, float], center: tuple[float, float]) -> Layer:
+                cell: tuple[float, float], center: tuple[float, float],
+                opacity: float = OUTLINE_OPACITY) -> Layer:
     margin = np.array([max(64, screen[0] // 4), max(64, screen[1] // 4)])
     origin = np.asarray(center) - axes(scale) @ cell + margin
     width, height = (int(v) for v in np.array(screen) + 2 * margin)
@@ -98,4 +99,4 @@ def build_layer(walkable: np.ndarray, scale: float, screen: tuple[int, int],
     matrix = np.column_stack([axes(scale), origin])
     alpha = cv2.warpAffine(mask, matrix, (width, height), flags=cv2.INTER_LINEAR)
     return Layer(walkable, scale, screen, margin, origin, alpha,
-                 encode_alpha_png(alpha, OUTLINE_RGB, OUTLINE_OPACITY))
+                 encode_alpha_png(alpha, OUTLINE_RGB, opacity))

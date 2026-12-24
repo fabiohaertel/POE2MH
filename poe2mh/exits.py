@@ -51,13 +51,31 @@ _ARENA_MARKER = "Metadata/MiscellaneousObjects/BossLeagueContentMarkerMain"
 _BOSS_TILE = re.compile(r"_boss[_.\d]|arena", re.IGNORECASE)
 _MAP_AREA = "Map"  # código das áreas do endgame
 
-# Mecânicas dos mapas (RF-26 a RF-30): nome, caminho da entidade e ícone do minimapa que as indicam.
+# Mecânicas dos mapas (RF-26 a RF-37): nome, caminho da entidade e ícone do minimapa que as indicam.
 # O jogo só as carrega perto do jogador (~170 a 300 células) e as descarrega ao se afastar, por isso
 # ficam guardadas. Saem quando deixam de ser utilizáveis, ou quando somem com o jogador perto.
-# O altar de Ritual é exceção: está carregado desde a entrada, em qualquer distância.
+# O altar de Ritual e, na Trial of the Sekhemas, os cristais, as saídas das salas e os cronômetros são
+# exceção: estão carregados desde a entrada, em qualquer distância.
 BREACH, STRONGBOX, ESSENCE, RITUAL, SUPPLY = "Unstable Breach", "Strongbox", "Essence", "Ritual", "Supply Chest"
+DELIRIUM, DELIRIUM_USED = "Delirium Mirror", "Delirium Mirror (used)"
+SHARD = "Fracturing Mirror"  # os que surgem pelo caminho depois de ativar o Delirium Mirror
+CRYSTAL, LEVER = "Crystal", "Lever"
+CRYSTAL_USED, LEVER_USED = "Crystal (used)", "Lever (used)"
+_USED = {CRYSTAL: CRYSTAL_USED, LEVER: LEVER_USED}  # depois de usados, continuam no mapa com outra cor
+LEVER_DOOR, LEVER_DOOR_OPEN = "Door", "Door (open)"
+ROOM_EXIT, TIMER, FOUNTAIN, CHEST, WATER = "Room Exit", "Timer Room", "Fountain", "Chest", "Sacred Water"
 _MECHANICS = ((BREACH, re.compile(r"/UnstableBrequel"), ""),
               (RITUAL, re.compile(r"/Leagues/Ritual/RitualRuneObject$"), ""),  # não a luz nem a cópia com ícone
+              (DELIRIUM, re.compile(r"/Leagues/Delirium/Objects/DeliriumInitiator$"), "AfflictionInitiator"),
+              (SHARD, re.compile(r"/LeagueDelirium/DoodadDaemons/DoodadDaemonShardPack"), ""),
+              (CRYSTAL, re.compile(r"/MarakethSanctumTrial/Hazards/HourglassLethal$"), ""),
+              (ROOM_EXIT, re.compile(r"/CameraZoom/SanctumPedestal$"), ""),  # ao lado de onde se escolhe a próxima
+              (TIMER, re.compile(r"/Sanctum/Objects/SanctumEncounterTimer$"), ""),
+              (FOUNTAIN, re.compile(r"/Sanctum/Objects/Rewards/\w*Fountain"), ""),
+              (LEVER, re.compile(r"/Sanctum/Objects/SanctumGenericLever$"), ""),
+              (LEVER_DOOR, re.compile(r"/Sanctum/Objects/SanctumLogicDoor$"), ""),
+              (CHEST, re.compile(r"/Chests/MarakethSanctum/(?!.*(?:Urn|Pot)_)"), ""),  # os vasos não
+              (WATER, re.compile(r"/Sanctum/Objects/SanctumMote$"), ""),
               (STRONGBOX, re.compile(r"/Chests/StrongBoxes/", re.IGNORECASE), "Strongbox"),
               (SUPPLY, re.compile(r"/Chests/Conquerors/"), ""),  # o principal e os pequenos em volta
               (ESSENCE, re.compile(r"/Essence", re.IGNORECASE), "Essence"))
@@ -294,13 +312,35 @@ class EntityFinder:
 
     def _see_mechanic(self, mem: Memory, address: int, kind: int, name: str, components: dict[str, int],
                       terrain: Terrain) -> None:
+        if name == SHARD:  # o Targetable dele é sempre 0; quem diz se quebrou é o estado
+            broken = _read_state(mem, address, components, O.SHARD_BROKEN)
+            if broken is None:
+                return  # leitura falha: fica o que já se sabia
+            if broken:
+                self._mechanics.pop(address, None)
+                return
         targetable = components.get("Targetable", 0)
-        if targetable and owned_by(mem, targetable, address) and \
+        if name != SHARD and targetable and owned_by(mem, targetable, address) and \
                 mem.read(targetable + O.TARGETABLE_ENABLED, 1) == b"\0":
-            self._mechanics.pop(address, None)  # aberto, quebrado ou já ativado
-        elif name == RITUAL and _first_state(mem, address, components) == O.RITUAL_DONE:
+            if name not in _USED:
+                self._mechanics.pop(address, None)  # aberto, quebrado ou já ativado
+                return
+            name = _USED[name]
+        state = _read_state(mem, address, components) if name in (RITUAL, LEVER_DOOR, DELIRIUM) else None
+        if name == LEVER_DOOR:
+            if state is None:
+                return  # leitura falha: fica o que já se sabia
+            name = LEVER_DOOR if state == O.LOGIC_DOOR_CLOSED else LEVER_DOOR_OPEN
+        if name == DELIRIUM and state is not None and state != O.DELIRIUM_READY:
+            name = DELIRIUM_USED  # já ativado: continua no mapa, como os cristais clicados
+        if name == RITUAL and state == O.RITUAL_DONE:
             self._mechanics.pop(address, None)
         elif cell := _read_cell(mem, address, components, terrain):
+            if address not in self._mechanics:
+                # O jogo descarregou e recarregou o objeto em outro endereço: a marca antiga pode estar desatualizada.
+                for old, (old_kind, place) in list(self._mechanics.items()):
+                    if self._mechanic.get(old_kind) == self._mechanic.get(kind) and place.cell == cell:
+                        del self._mechanics[old]
             self._mechanics[address] = kind, Place(name, cell)
 
     def _forget_gone(self, listed: set[int], world: tuple[float, float, float] | None) -> None:
@@ -313,12 +353,12 @@ class EntityFinder:
                 del self._mechanics[address]
 
 
-def _first_state(mem: Memory, address: int, components: dict[str, int]) -> int | None:
+def _read_state(mem: Memory, address: int, components: dict[str, int], index: int = 0) -> int | None:
     machine = components.get("StateMachine", 0)
     states = mem.unpack(machine + O.STATE_MACHINE_STATES, "<QQ") if owned_by(mem, machine, address) else None
-    if not states or not looks_like_pointer(states[0]) or not states[0] + 4 <= states[1] <= states[0] + 0x400:
+    if not states or not looks_like_pointer(states[0]) or not states[0] + 4 * (index + 1) <= states[1] <= states[0] + 0x400:
         return None
-    value = mem.unpack(states[0], "<i")
+    value = mem.unpack(states[0] + 4 * index, "<i")
     return value[0] if value else None
 
 

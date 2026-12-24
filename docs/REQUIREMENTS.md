@@ -210,6 +210,12 @@ Para não pesar: a lista ativa é percorrida a cada 50 ms na thread do `tracker.
 | RF-28 | Marcar os supply chests do mesmo jeito. | Concluído |
 | RF-29 | Marcar os monstros de essência do mesmo jeito. | Pendente: identificar no jogo |
 | RF-30 | Marcar os Ritual Altars do mesmo jeito, até o ritual terminar. | Concluído |
+| RF-31 | Na Trial of the Sekhemas, marcar sempre os cristais que é preciso clicar, no andar inteiro, com cor diferente para os já clicados. | Concluído |
+| RF-32 | Na Trial of the Sekhemas, marcar a saída de cada sala, as salas com cronômetro, as fontes, os baús e as gotas de Sacred Water. | Concluído |
+| RF-33 | Na Trial of the Sekhemas, marcar as alavancas, com cor diferente para as já puxadas. | Concluído |
+| RF-34 | Na Trial of the Sekhemas, marcar as portas que as alavancas abrem, com cores diferentes para fechada e aberta. | Concluído |
+| RF-36 | Marcar o Delirium Mirror dos mapas, com cor diferente depois de ativado. | Concluído |
+| RF-37 | Marcar os outros espelhos que surgem pelo mapa depois de ativar o Delirium Mirror, até quebrarem. | Concluído |
 
 Pedido pelo usuário em 18/12/2026. A ideia era revelar todos de uma vez, mas o jogo não os tem na memória ao entrar: no Penitentiary (`MapPenitentiary`, 1863 x 1863 células), os monstros só estavam carregados até ~300 células do jogador, os baús até ~250 e o Unstable Breach a 172; só a decoração e os marcadores do chefe cobriam o mapa inteiro. Eles são sorteados, então as peças do terreno também não ajudam. O usuário aceitou o alcance: a marca aparece quando o jogo carrega o objeto, bem antes de ele entrar na tela, e fica depois que o jogador se afasta.
 
@@ -225,7 +231,36 @@ O ícone do minimapa não era lido: o jogo guarda o endereço da linha do ícone
 
 RF-30, pedido pelo usuário em 18/12/2026, do lado de um altar no Backwash (`MapBackwash`). O altar é `Metadata/Terrain/Leagues/Ritual/RitualRuneObject`, e ao contrário das outras mecânicas está na lista ativa desde a entrada: os três do mapa estavam lá, um a 859 células do jogador, como o projeto C# também viu. Então ele aparece de longe. No mesmo lugar há a luz (`RitualRuneLight`) e a cópia com ícone (`RitualRuneInteractable`, ícone "RitualRune"), que só carrega perto e não é usada, para não duplicar a marca. O primeiro valor do vetor de estados do `StateMachine` (`STATE_MACHINE_STATES`) é 3 quando o ritual terminou: os dois altares feitos tinham 3, e a cópia de um deles o ícone "RitualRuneFinished"; o altar ainda não feito tinha 1. Altar terminado não é marcado.
 
+RF-31, pedido pelo usuário em 21/12/2026, depois de clicar em todos os cristais de uma sala. O cristal é `Metadata/Monsters/MarakethSanctumTrial/Hazards/HourglassLethal`. No primeiro andar (`Sanctum_1_Foyer_1`, 7590 x 5359 células) havia 34 na lista ativa, em 5 grupos, alguns a mais de 5.500 células do jogador: como o altar de Ritual, aparecem de longe. Os 6 da sala feita tinham `TARGETABLE_ENABLED` 0, e os 28 das outras salas, 1. O clicado continua marcado, em cinza, como "Crystal (used)": a primeira versão o escondia, como os strongboxes, e a sala feita ficava sem marca nenhuma; o usuário quer ver sempre onde eles estão. Só o primeiro andar foi examinado.
+
+RF-32, pedido pelo usuário em 21/12/2026: só o que já se sabe achar na memória. Medido no mesmo andar:
+- Saída da sala ("Room Exit"): `Metadata/MiscellaneousObjects/CameraZoom/SanctumPedestal`, carregado no andar inteiro. São 29, um para cada peça `RoomSelector_large` do terreno, sempre a 69 células do centro dela, e o dispositivo que escolhe a próxima sala (`SanctumMapDevice`, que só carrega perto) fica a 14 células. A marca não diz se a sala já foi feita.
+- Sala com cronômetro ("Timer Room"): `.../Sanctum/Objects/SanctumEncounterTimer`, 6 no andar, carregados desde a entrada. Marca o cronômetro. Os estados eram todos 0; não se sabe como mudam depois de a sala ser feita, então a marca fica.
+- Fonte ("Fountain"): `.../Sanctum/Objects/Rewards/SanctumMinorWaterFountain`; vale qualquer fonte nessa pasta. Vista a ~200 células; sai quando deixa de ser utilizável.
+- Baú ("Chest"): `Metadata/Chests/MarakethSanctum/`. Visto a ~200 células; sai ao ser aberto. Os vasos da mesma pasta (`...Urn_`, `...Pot_`) não são marcados: no segundo andar havia mais de dez em volta do jogador.
+- Gota ("Sacred Water"): `Metadata/Terrain/Leagues/Sanctum/Objects/SanctumMote`. O nome é dedução nossa, pelo caminho; sai ao ser pega.
+
+Ficaram de fora, por não terem sido vistos na memória ou identificados: chefe do andar, armadilhas e a previsão das próximas salas.
+
+RF-33, pedido pelo usuário em 21/12/2026, em uma sala cheia de alavancas do segundo andar (`Sanctum_2_Foyer_3`). A alavanca é `Metadata/Terrain/Gallows/Leagues/Sanctum/Objects/SanctumGenericLever`. A que falta puxar tem `TARGETABLE_ENABLED` 1, e a puxada, 0; como o cristal, a puxada continua marcada, em cinza. O jogo só a carrega a cerca de 200 células do jogador e a descarrega ao se afastar, e nenhuma peça do terreno a indica: não há como marcá-la de longe.
+
+RF-34, pedido pelo usuário em 21/12/2026, na mesma sala. A porta é `.../Sanctum/Objects/SanctumLogicDoor`, carregada a uns 200 a 300 células. O primeiro estado do `StateMachine` é 2 na fechada ("Door") e 0 na aberta ("Door (open)"): das 5 portas vistas, só a do lado da alavanca puxada tinha 0. A porta aberta de longe só muda no mapa quando o jogo volta a carregá-la; nessa hora a marca antiga do mesmo lugar é trocada, mesmo que o objeto tenha outro endereço. Não se marca qual alavanca abre qual porta. As luzes (`SanctumLogicIndicator`) não são marcadas.
+
+RF-36, pedido pelo usuário em 22/12/2026, no Overlook (`MapOverlook`), do lado de um espelho ainda não ativado. O espelho é `Metadata/Terrain/Gallows/Leagues/Delirium/Objects/DeliriumInitiator`, com o ícone de minimapa "AfflictionInitiator" (Affliction é o nome interno do Delirium), na lista ativa a 56 células do jogador, perto do começo do mapa; vale o caminho ou o ícone. Não tem `Targetable`. O primeiro estado do `StateMachine` é 0 antes de ativado e passou a 1 quando o usuário o ativou; o objeto continuou na memória. O ativado continua marcado, em cinza, como "Delirium Mirror (used)", como os cristais da Trial. Com o jogador a ~400 células, o espelho já tinha saído das duas listas: só aparece se o maphack passou perto dele, e a marca fica guardada. Os monstros do Delirium (`Metadata/Monsters/LeagueDelirium/`) não são marcados; os fragmentos (`.../DoodadDaemons/DoodadDaemonShardPack1`) passaram a ser no RF-37. Ao lado estava o NPC `Metadata/NPC/League/Affliction/ElderMadoxMapIntro`, que não é marcado.
+
+RF-37, pedido pelo usuário em 23/12/2026, no Grimhaven (`MapGrimhaven`), com a memória gravada enquanto ele andava e quebrava os espelhos. São `Metadata/Monsters/LeagueDelirium/DoodadDaemons/DoodadDaemonShardPack1`, sem ícone de minimapa; vale qualquer `DoodadDaemonShardPack`. O primeiro surgiu 3 s depois de ativar o principal, a 73 células do jogador; o segundo, a 148, meio segundo depois de o primeiro quebrar. Não existem antes disso: não há como marcá-los com antecedência. O `Targetable` é sempre 0. O quinto estado do `StateMachine` (`SHARD_BROKEN`) passou de 0 a 1 com o jogador a ~35 células, e o objeto saiu da memória 3 s depois; a marca sai já na mudança do estado. Aparecem como "Fracturing Mirror", nome escolhido por nós. Só dois foram vistos, e nenhum foi deixado para trás inteiro: não se sabe se o jogo os retira quando o Delirium acaba. Se retirar, a marca some quando o jogador volta a chegar perto.
+
 **Desempenho:** a verificação entra na passada que já existe a cada ~1 s pelas duas listas de entidades, com o mesmo cache por tipo; só os objetos dessas mecânicas são relidos, uma posição e um byte cada. No Backwash, com 5.042 entidades na lista adormecida, essa passada levava 130 ms, por ler o nó e o tipo de cada entidade; passou a guardar as que não interessam pelo id e endereço, sem reler o tipo, e caiu para 33 ms.
+
+## Etapa 12: configuração
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-35 | Escolher a opacidade dos traçados do mapa em um arquivo de configuração, de 0 a 100. | Concluído |
+
+Pedido pelo usuário em 21/12/2026, por achar o azul-ciano forte. O arquivo é o `config.toml`, na raiz, lido ao abrir o maphack. Começa em 90, a opacidade que era fixa. As marcas e os monstros não mudam. Sem o arquivo, ou com um valor inválido, vale 90; o valor inválido também gera um aviso no console.
+
+O usuário chegou a pedir que o mapa abrisse gradativamente, com opacidades diferentes para área descoberta e não descoberta, e desistiu no mesmo dia: ficou só a opacidade.
 
 ## Restrições
 
@@ -245,5 +280,5 @@ P-01 a P-04 viraram RF-06, RF-07, RF-09 e RF-10; P-06 virou RF-17, sem as rotas;
 
 ## Em aberto
 
-- Cor e espessura dos traçados: o usuário deve poder mudar?
+- Cor e espessura dos traçados: o usuário deve poder mudar? (A opacidade já pode: RF-35.)
 - O que mostrar além de saídas, pontos importantes e monstros raros: itens?

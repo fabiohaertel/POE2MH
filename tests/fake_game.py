@@ -10,6 +10,7 @@ Os offsets estão escritos aqui de propósito, sem importar poe2mh.offsets.
 
 import ctypes
 import json
+import re
 import struct
 import sys
 
@@ -24,6 +25,19 @@ RARE_CELL, UNIQUE_CELL = (70, 20), (90, 25)
 FAR_CELL, ESSENCE_CELL = (200, 150), (80, 30)  # a mais de 150 células do jogador e perto dele
 RITUAL_CELL = (205, 5)  # a mais de 150 células do jogador
 SUPPLY_CELL = (190, 140)  # idem
+DELIRIUM_CELL = (195, 100)  # idem
+USED_DELIRIUM_CELL = (195, 120)  # idem
+SHARD_CELL = (195, 80)  # idem
+CRYSTAL_CELL = (205, 60)  # idem
+USED_CRYSTAL_CELL = (35, 45)
+TRIAL_PLACES = {  # Trial of the Sekhemas: caminho -> célula; os sem Targetable não são objetos de clicar
+    "Metadata/MiscellaneousObjects/CameraZoom/SanctumPedestal": (20, 20),
+    "Metadata/Terrain/Gallows/Leagues/Sanctum/Objects/SanctumEncounterTimer": (22, 24),
+    "Metadata/Terrain/Gallows/Leagues/Sanctum/Objects/Rewards/SanctumMinorWaterFountain": (24, 28),
+    "Metadata/Chests/MarakethSanctum/SmallChests/BurialChamberSmallChest_03": (26, 32),
+    "Metadata/Terrain/Leagues/Sanctum/Objects/SanctumMote": (28, 36),
+    "Metadata/Terrain/Gallows/Leagues/Sanctum/Objects/SanctumGenericLever": (30, 40),
+    "Metadata/Terrain/Gallows/Leagues/Sanctum/Objects/SanctumLogicDoor": (205, 60)}
 WORLD_PER_CELL = 250 / 23
 MAP_KIND = 0x393E728
 _keep = []
@@ -115,11 +129,12 @@ def make_monster(area: int, path: str, rarity: int, cell: tuple[int, int],
 
 
 def make_landmark(area: int, path: str, icon_id: str, cell: tuple[int, int], enabled: bool | None = None,
-                  state: int | None = None) -> int:
+                  state: int | None = None, broken: int = 0) -> int:
     """Entidade invisível que só põe um ícone no mapa: sem Render, com a posição no Positioned.
 
     Com `enabled`, tem também Targetable, como os baús: 0 depois de aberto. Com `state`,
     StateMachine, com esse valor no primeiro estado, como o altar de Ritual: 3 depois de feito.
+    `broken` é o quinto estado, dos espelhos menores do Delirium.
     """
     entity, details, lookup = alloc(0x100), alloc(0x80), alloc(0x80)
     parts = {b"MinimapIcon": alloc(0x100), b"Positioned": alloc(0x500)}
@@ -140,8 +155,8 @@ def make_landmark(area: int, path: str, icon_id: str, cell: tuple[int, int], ena
     if enabled is not None:
         put(parts[b"Targetable"] + 0x69, "<B", enabled)
     if state is not None:
-        states = put_bytes(struct.pack("<ii", state, 0))
-        put(parts[b"StateMachine"] + 0x160, "<QQ", states, states + 8)
+        states = put_bytes(struct.pack("<5i", state, 0, 0, 0, broken))
+        put(parts[b"StateMachine"] + 0x160, "<QQ", states, states + 20)
     row = alloc(0x40) + 2  # o jogo a deixa em endereço não alinhado
     put(row, "<Q", put_bytes(icon_id.encode("utf-16-le") + b"\0" * 256))
     put(icon + 0x20, "<Q", row)
@@ -330,7 +345,30 @@ def main() -> None:
                 make_landmark(area, "Metadata/Terrain/Leagues/Ritual/RitualRuneObject", "", RITUAL_CELL, state=1),
                 make_landmark(area, "Metadata/Terrain/Leagues/Ritual/RitualRuneObject", "", (40, 50), state=3),
                 make_landmark(area, "Metadata/Terrain/Leagues/Ritual/RitualRuneLight", "", RITUAL_CELL, state=1),
+                make_landmark(area, "Metadata/Terrain/Gallows/Leagues/Delirium/Objects/DeliriumInitiator",
+                              "AfflictionInitiator", DELIRIUM_CELL, state=0),
+                make_landmark(area, "Metadata/Terrain/Gallows/Leagues/Delirium/Objects/DeliriumInitiator",
+                              "AfflictionInitiator", USED_DELIRIUM_CELL, state=1),  # já ativado
+                make_landmark(area, "Metadata/Monsters/LeagueDelirium/DoodadDaemons/DoodadDaemonShardPack1@71", "",
+                              SHARD_CELL, False, state=1),
+                make_landmark(area, "Metadata/Monsters/LeagueDelirium/DoodadDaemons/DoodadDaemonShardPack1@71", "",
+                              (65, 45), False, state=1, broken=1),  # já quebrado
+                make_landmark(area, "Metadata/Monsters/MarakethSanctumTrial/Hazards/HourglassLethal",
+                              "SanctumFountain", CRYSTAL_CELL, True),
+                make_landmark(area, "Metadata/Monsters/MarakethSanctumTrial/Hazards/HourglassLethal",
+                              "SanctumFountain", USED_CRYSTAL_CELL, False),  # já clicado
                 make_landmark(area, "Metadata/Monsters/MonsterMods/EssenceAura", "", (30, 30))])
+        elif line.strip() in ("trial", "trial used"):
+            # "trial used": a fonte foi usada, o baú, aberto e a alavanca, puxada;
+            # a porta, longe do jogador, abriu. Tudo está em endereços novos.
+            make_map(area + 0x760 + shift, [
+                make_landmark(area, path, "", cell,
+                              None if re.search("Pedestal|Timer|LogicDoor", path) else
+                              "Mote" in path or line.strip() == "trial",
+                              state=(2 if line.strip() == "trial" else 0) if "LogicDoor" in path else None)
+                for path, cell in TRIAL_PLACES.items()] + [
+                make_landmark(area, "Metadata/Chests/MarakethSanctum/SmallChests/BurialChamberUrn_02", "",
+                              (32, 44), True)])  # vaso: não é baú
         elif line.strip() == "remap":
             large_map = remake_large_map(large_map, container)
         elif line.strip() == "toggle":

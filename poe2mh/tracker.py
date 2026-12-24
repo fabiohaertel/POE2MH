@@ -6,7 +6,7 @@ que é preciso rodar o `offset_scan`; não os procura por conta própria.
 
 import threading
 import time
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -172,9 +172,10 @@ class Tracker(threading.Thread):
             return
         for title, new, old in (("Saídas", exits, self.scene.exits), ("Pontos", points, self.scene.points),
                                 ("Mecânicas", mechanics, self.scene.mechanics)):
-            names = sorted(item.name for item in new)
-            if names != sorted(item.name for item in old):
-                print(f"{title}: " + ", ".join(names))
+            names = Counter(item.name for item in new)
+            if names != Counter(item.name for item in old):
+                print(f"{title}: " + ", ".join(f"{name} ({count})" if count > 1 else name
+                                               for name, count in sorted(names.items())))
         self.scene = replace(self.scene, exits=exits, points=points, mechanics=mechanics)
 
     def _still_here(self) -> bool:

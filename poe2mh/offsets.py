@@ -63,6 +63,9 @@ MAGIC_RARITY = 0x144       # ObjectMagicProperties: int, 0 normal, 1 mágico, 2 
 LIFE_MAX = 0x1DC           # Life: int; logo depois, a vida atual
 STATE_MACHINE_STATES = 0x160  # StateMachine: vetor (início, fim) de int, um por estado
 RITUAL_DONE = 3  # primeiro estado do altar de Ritual quando o ritual terminou
+DELIRIUM_READY = 0  # primeiro estado do Delirium Mirror antes de ativado; 1 depois
+SHARD_BROKEN = 4  # posição do estado que passa de 0 a 1 quando um espelho menor do Delirium quebra
+LOGIC_DOOR_CLOSED = 2  # primeiro estado da porta de alavanca da Trial of the Sekhemas; 0 se aberta
 POSITIONED_REACTION = 0x1E0  # Positioned: byte; com 0x7F, 1 é aliado (lacaios do jogador)
 RARE, UNIQUE = 2, 3
 

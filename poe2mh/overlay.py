@@ -7,9 +7,10 @@ from concurrent.futures import Future, ThreadPoolExecutor
 import psutil
 import pyMeow as pm
 
+from . import config, window
 from . import offsets as O
-from . import window
-from .exits import BREACH, ESSENCE, RITUAL, STRONGBOX, SUPPLY
+from .exits import (BREACH, CHEST, CRYSTAL, CRYSTAL_USED, DELIRIUM, DELIRIUM_USED, ESSENCE, FOUNTAIN, LEVER, LEVER_DOOR, LEVER_DOOR_OPEN,
+                    LEVER_USED, RITUAL, ROOM_EXIT, SHARD, STRONGBOX, SUPPLY, TIMER, WATER)
 from .known import KnownOffsets
 from .memory import GameError, Memory
 from .player import read_position
@@ -30,7 +31,12 @@ _RARE_RGB = (255, 215, 0)
 _UNIQUE_RGB = (255, 140, 40)
 _MONSTER_RADIUS = 4
 _MECHANIC_RGB = {BREACH: (180, 100, 255), STRONGBOX: (255, 150, 30), ESSENCE: (0, 230, 230), RITUAL: (255, 60, 100),
-                 SUPPLY: (110, 190, 255)}
+                 SUPPLY: (110, 190, 255), DELIRIUM: (240, 240, 240), SHARD: (200, 170, 255),
+                 DELIRIUM_USED: (170, 170, 170), CRYSTAL: (0, 230, 230), CRYSTAL_USED: (170, 170, 170),
+                 LEVER: (190, 255, 60), LEVER_USED: (170, 170, 170),
+                 LEVER_DOOR: (255, 120, 220), LEVER_DOOR_OPEN: (170, 170, 170),
+                 ROOM_EXIT: _EXIT_RGB, TIMER: (255, 90, 90), FOUNTAIN: (70, 140, 255), CHEST: (255, 150, 30),
+                 WATER: (150, 210, 255)}
 # A fonte embutida do pyMeow é ilegível neste tamanho.
 _FONT_FILE = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "segoeuib.ttf")
 _FONT_ID = 1
@@ -54,8 +60,9 @@ class TabToggle:
 
 
 class Overlay:
-    def __init__(self, process: psutil.Process, mem: Memory):
+    def __init__(self, process: psutil.Process, mem: Memory, settings: config.Config):
         self._process = process
+        self._opacity = settings.opacity
         self._mem = mem
         self._warning = TabToggle()
         self._layer: Layer | None = None
@@ -213,7 +220,8 @@ class Overlay:
         settled, self._last_scale = scale == self._last_scale, scale
         outdated = placement is None or placement.ratio != 1 or placement.slack < _REBUILD_SLACK
         if outdated and settled and self._building is None:
-            self._building = self._builder.submit(build_layer, walkable, scale, screen, cell, center)
+            self._building = self._builder.submit(build_layer, walkable, scale, screen, cell, center,
+                                                   self._opacity)
         return placement
 
     def _upload(self, png: bytes) -> None:
@@ -235,10 +243,11 @@ class Overlay:
 
 
 def run(process: psutil.Process, known: KnownOffsets) -> None:
+    settings = config.load()
     with Memory(process.pid) as mem:
         tracker = Tracker(mem, process, known)
         tracker.start()  # antes da janela, que também demora a abrir
         try:
-            Overlay(process, mem).run(tracker)
+            Overlay(process, mem, settings).run(tracker)
         finally:
             tracker.stop()  # antes de fechar o acesso à memória, que a thread usa

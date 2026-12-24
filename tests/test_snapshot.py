@@ -16,7 +16,7 @@ import psutil
 
 from offset_scan.__main__ import analyse
 from offset_scan.__main__ import run as run_scan
-from poe2mh import exits, known, window
+from poe2mh import config, exits, known, window
 from poe2mh import offsets as O
 from poe2mh.door_memory import DoorMemory
 from poe2mh.known import Build, KnownOffsets, StatePath
@@ -30,8 +30,9 @@ from poe2mh.search import search
 from poe2mh.terrain import read_grid, read_terrain
 from poe2mh.tracker import Tracker
 from poe2mh.ui import is_open, map_center, read_chain
-from tests.fake_game import (BOSS_CELL, DOOR_CELL, ESSENCE_CELL, EXIT_TILE, FAR_CELL, PLAYER_CELL, RARE_CELL,
-                             RITUAL_CELL, SUPPLY_CELL, UNIQUE_CELL, WORLD_PER_CELL, make_grid)
+from tests.fake_game import (BOSS_CELL, CRYSTAL_CELL, DELIRIUM_CELL, DOOR_CELL, ESSENCE_CELL, EXIT_TILE, FAR_CELL,
+                             PLAYER_CELL, RARE_CELL, RITUAL_CELL, SHARD_CELL, SUPPLY_CELL, TRIAL_PLACES, UNIQUE_CELL,
+                             USED_CRYSTAL_CELL, USED_DELIRIUM_CELL, WORLD_PER_CELL, make_grid)
 
 
 LAYOUT = AreaLayout(local_player=0x5E8, awake_map=0x750, sleeping_map=0x760, terrain=0x940)
@@ -142,19 +143,46 @@ class OverlayTest(unittest.TestCase):
             self.send(game, "mechanics")
             for _ in range(2):  # a segunda vez vem do cache
                 finder.find(mem, found)
-                # Sem o strongbox aberto, o altar feito, a luz do altar e o modificador; a essência pelo ícone.
+                # Sem o strongbox aberto, o altar feito, o espelho menor quebrado, a luz do altar e o modificador; a essência pelo ícone.
+                # O cristal clicado e o espelho ativado continuam, com outro nome.
                 found_mechanics = sorted((item.name, item.cell) for item in finder.mechanics)
                 self.assertEqual([name for name, _ in found_mechanics],
-                                 [exits.ESSENCE, exits.RITUAL, exits.STRONGBOX, exits.SUPPLY, exits.BREACH])
+                                 [exits.CRYSTAL, exits.CRYSTAL_USED, exits.DELIRIUM,
+                                  exits.DELIRIUM_USED, exits.ESSENCE, exits.SHARD, exits.RITUAL, exits.STRONGBOX,
+                                  exits.SUPPLY, exits.BREACH])
                 np.testing.assert_allclose([cell for _, cell in found_mechanics],
-                                           [[c + 0.5 for c in ESSENCE_CELL], [c + 0.5 for c in RITUAL_CELL],
+                                           [[c + 0.5 for c in CRYSTAL_CELL], [c + 0.5 for c in USED_CRYSTAL_CELL],
+                                            [c + 0.5 for c in DELIRIUM_CELL], [c + 0.5 for c in USED_DELIRIUM_CELL],
+                                            [c + 0.5 for c in ESSENCE_CELL], [c + 0.5 for c in SHARD_CELL],
+                                            [c + 0.5 for c in RITUAL_CELL],
                                             [c + 0.5 for c in FAR_CELL], [c + 0.5 for c in SUPPLY_CELL],
                                             [55.5, 45.5]], atol=0.01)
             self.send(game, "unload")
             finder.find(mem, found)
             # Perto do jogador, sumir é ter sido usado; longe, o jogo só o descarregou.
             self.assertEqual(sorted(item.name for item in finder.mechanics),
-                             [exits.RITUAL, exits.STRONGBOX, exits.SUPPLY])
+                             [exits.CRYSTAL, exits.DELIRIUM, exits.DELIRIUM_USED, exits.SHARD, exits.RITUAL,
+                              exits.STRONGBOX,
+                              exits.SUPPLY])
+
+    def test_marks_trial_rooms(self):
+        with fake_game() as (game, _), Memory(game.pid) as mem:
+            found = search(mem, LAYOUT, want_map=False).located
+            finder = exits.EntityFinder()
+            self.send(game, "trial")
+            finder.find(mem, found)
+            cells = {item.name: item.cell for item in finder.mechanics}
+            names = [exits.ROOM_EXIT, exits.TIMER, exits.FOUNTAIN, exits.CHEST, exits.WATER, exits.LEVER,
+                     exits.LEVER_DOOR]
+            self.assertEqual(sorted(cells), sorted(names))
+            np.testing.assert_allclose([cells[name] for name in names],
+                                       [[c + 0.5 for c in cell] for cell in TRIAL_PLACES.values()], atol=0.01)
+            self.send(game, "trial used")
+            finder.find(mem, found)
+            # A porta reaparece em outro endereço, e a marca antiga não pode sobrar.
+            self.assertEqual(sorted(item.name for item in finder.mechanics),
+                             sorted([exits.ROOM_EXIT, exits.TIMER, exits.WATER, exits.LEVER_USED,
+                                     exits.LEVER_DOOR_OPEN]))
 
     @contextlib.contextmanager
     def tracking(self, mem: Memory, game, offsets: KnownOffsets):
@@ -448,6 +476,35 @@ class OffsetScanTest(unittest.TestCase):
                 self.assertFalse(run_scan(psutil.Process(game.pid), file, dry_run=False))
             self.assertIn("FALHA", output.getvalue())
             self.assertEqual(file.read_bytes(), before)
+
+
+class ConfigTest(unittest.TestCase):
+    def load(self, text: str | None) -> tuple[float, str]:
+        with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()) as output:
+            path = Path(folder) / "config.toml"
+            if text is not None:
+                path.write_text(text, encoding="utf-8")
+            return config.load(path).opacity, output.getvalue()
+
+    def test_reads_opacity(self):
+        for text, opacity in (("opacidade = 0", 0), ("opacidade = 50", 0.5), ("opacidade = 100", 1),
+                              ("\ufeffopacidade = 12.5", 0.125), ("", 0.9), (None, 0.9)):
+            with self.subTest(text=text):
+                self.assertEqual(self.load(text), (opacity, ""))
+
+    def test_warns_and_uses_default_when_invalid(self):
+        for value in ("-1", "101", "nan", "true", '"50"', "50%", ""):
+            with self.subTest(value=value):
+                opacity, output = self.load(f"opacidade = {value}")
+                self.assertEqual(opacity, 0.9)
+                self.assertIn("config.toml", output)
+
+    def test_opacity_reaches_the_image(self):
+        walkable = np.full((300, 400), 255, dtype=np.uint8)
+        for opacity in (0, 0.5, 1):
+            png = build_layer(walkable, 0.83, (800, 600), (200, 150), (400, 300), opacity).png
+            image = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_UNCHANGED)
+            self.assertEqual(image[:, :, 3].max(), round(255 * opacity))
 
 
 class RenderTest(unittest.TestCase):

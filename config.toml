@@ -1,0 +1,4 @@
+# Configuração do POE2MH. Depois de editar, feche e abra o maphack.
+
+# Opacidade dos traçados do mapa, de 0 (invisível) a 100 (cor cheia).
+opacidade = 50
