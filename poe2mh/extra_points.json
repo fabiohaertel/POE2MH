@@ -7,9 +7,30 @@
     "Metadata/Terrain/Woods/AreaTransitions/redvale_transition_02_oldforest.tdtx:2-y:4": "",
     "Metadata/Terrain/Woods/AreaTransitions/redvale_transition_02_oldforest.tdt@x:1-y:5": "The Red Vale"
   },
+  "G1_5": {
+    "entities:Metadata/Terrain/Tools/AudioTools/G1_5/BattleAudio": "Obelisk of Rust"
+  },
   "G1_9": {
     "Metadata/Terrain/Woods/GraveyardDungeons/Feature/Tomb_Landmark_01.tdtx:4-y:7": "",
     "Metadata/Terrain/Woods/GraveyardDungeons/Feature/Tomb_Landmark_01.tdt@x:2-y:3": "Embattled Trove (Support Gem Level 1)"
+  },
+  "G1_11": {
+    "Metadata/Terrain/Woods/AreaTransitions/Bramble_Cnr_transition_01.tdtx:0-y:2": "",
+    "Metadata/Terrain/Woods/AreaTransitions/Bramble_Cnr_transition_01.tdt@x:4-y:1": "Ogham Farmlands",
+    "Metadata/Terrain/Woods/AreaTransitions/CanopyRoadTransition_01.tdtx:4-y:2": "",
+    "Metadata/Terrain/Woods/AreaTransitions/CanopyRoadTransition_01.tdt@x:4-y:5": "Freythorn",
+    "Metadata/Terrain/Woods/AreaTransitions/CliffRoad_Cnr_transition_01.tdtx:3-y:4": "",
+    "Metadata/Terrain/Woods/AreaTransitions/CliffRoad_Cnr_transition_01.tdt@x:3-y:4": "Cemetery of the Eternals",
+    "Metadata/Terrain/Woods/Features_Cairns/DolmenDeAzutan_03.tdtx:0-y:9": "",
+    "Metadata/Terrain/Woods/Features_Cairns/DolmenDeAzutan_03.tdt@x:4-y:7": "Crowbell Arena (+2 Passive)",
+    "Metadata/Terrain/Woods/HuntingGrounds/RitualClearing01.tdtx:0-y:4": "",
+    "Metadata/Terrain/Woods/HuntingGrounds/RitualClearing01.tdtx:4-y:4": "Ritual Site (Level 4 Skill Gem)",
+    "Metadata/Terrain/Woods/Features_Cairns/GrassHole_01.tdtx:0-y:0": "",
+    "entity:Metadata/Terrain/Gallows/Act1/1_11/Objects/SecretRoomMinimapIcon": "Dryadic Ritual (Support gem)"
+  },
+  "G1_14": {
+    "Metadata/Terrain/Woods/Village/Huts/VillageArena_02_courtyard_side.tdtx:0-y:0": "",
+    "Metadata/Terrain/Woods/Village/Huts/VillageArena_02_courtyard_side.tdt@x:13-y:3": "Entrance"
   },
   "G2_6": {
     "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/titan_valley_boss_01.tdtx:8-y:3": "Medallion (Permanent Bonus: Charm Slot)"

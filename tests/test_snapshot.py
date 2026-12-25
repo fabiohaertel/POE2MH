@@ -359,6 +359,12 @@ class ExitsTest(unittest.TestCase):
         self.assertEqual(combined, {"A": {"x": "1", "y": "novo"}, "B": {"z": "3"}, "C": {"w": "4"}})
         self.assertIn("G3_4", exits.load_list(exits.EXTRA_FILE))
 
+    def test_repeated_entities_are_separate_points(self):
+        info = exits.AreaInfo("G1_5", "The Red Vale", ())
+        labels = exits.entity_labels(info, {"G1_5": {"entities:a/b": "Obelisk", "entity:c|d": "Camp"}})
+        self.assertEqual(labels, {"entities:a/b": "Obelisk", "entity:c": "Camp", "entity:d": "Camp"})
+        self.assertEqual(exits.EntityFinder(labels).repeated, {"Obelisk"})
+
     def test_extra_points_move_a_wrong_mark(self):
         moved = exits.combine({"A": {"corner": "Shrine"}}, {"A": {"corner": "", "center": "Shrine"}})
         points = exits.tile_places([("corner", 0, 0), ("center", 7, 7)], exits.AreaInfo("A", "Area", ()), moved)[1]

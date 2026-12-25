@@ -85,6 +85,8 @@ Os nomes são os da lista da comunidade, em inglês e às vezes com a recompensa
 
 O usuário deu RF-17 e RF-18 por concluídos em 15/12/2026.
 
+**Obelisks of Rust, em The Red Vale (`G1_5`):** pedidos pelo usuário em 25/12/2026 e concluídos. O obelisco é `Metadata/Terrain/Gallows/Act1/1_5/Objects/QuestChestBase`, que o jogo só carrega de perto. Cada sala dele tem também um `Metadata/Terrain/Tools/AudioTools/G1_5/BattleAudio`, carregado desde a entrada: são três, os mesmos da missão. A marca fica nele, a 12 células do obelisco conferido no jogo e a até cerca de 20 pelos arquivos das salas. Os `T2_WeaponDrop` da mesma área são "Refined Arms", não obeliscos.
+
 **Limitações conhecidas:**
 
 - Um ponto dentro de uma sala isolada é marcado na sala, não na entrada dela (Gnawing Alcove, em Apex of Filth).
@@ -127,6 +129,13 @@ Correções (RF-20), pedidas pelo usuário e concluídas em 16/12/2026, salvo ou
 | The Undercroft (`G5_12`) | Prison | a lista indica o bloco (1, 3) da peça `Tunnels_PrisonCell_01`, de 4 x 7 blocos, na parede abaixo da cela e fora do mapa | bloco (0, 2) da peça sem giro, com a chave `@`, na cela; ao carregar, a entidade `PrisonMinimapIcon`, que fica nela. Pedida em 18/12/2026 |
 | The Undercroft (`G5_12`) | saída Cradle of the Nine | a lista indica um bloco da peça `Tunnels_CradleTransition_02`, de 7 x 9 blocos, que no sorteio visto caiu na parede ao lado do fim do corredor e fora do mapa | bloco (3, 4) da peça sem giro, com a chave `@`, no fim do corredor; ao carregar, a porta do jogo. Pedida em 18/12/2026 |
 | Blighted Crypt (`G5_8_2`) | Heart of the Blight (+40 Spirit) | a peça `BlightCore01`, de 5 x 2 blocos, é a parede de uma sala, e a chave da lista não acompanha o espelho: no sorteio visto, a marca caiu na fileira de dentro da parede, fora do mapa | bloco (2, 0) da peça sem giro, com a chave `@`, no meio da fileira do lado da sala. Pedida em 18/12/2026 |
+| Hunting Grounds (`G1_11`) | saídas Ogham Farmlands, Freythorn e Cemetery of the Eternals | a chave da lista não acompanha o espelho das peças: Ogham caía a até 118 células do chão; as outras duas, a 4 e 8 | blocos (4, 1) de `Bramble_Cnr_transition_01`, (4, 5) de `CanopyRoadTransition_01` e (3, 4) de `CliffRoad_Cnr_transition_01`, sem giro, com a chave `@`, no fim do caminho; ao carregar, a porta do jogo. Pedida em 25/12/2026 |
+| Hunting Grounds (`G1_11`) | Crowbell Arena | a marca caía na parede da borda da peça `DolmenDeAzutan_03`, de 12 x 9 blocos | bloco (4, 7) da peça sem giro, com a chave `@`, na câmara do fundo, onde está o último setor da luta (`SectorDisableInstantTeleports3`). Pedida em 25/12/2026 |
+| Hunting Grounds (`G1_11`) | Ritual Site | a lista indica a borda da peça `RitualClearing01`, a 92 células do altar | bloco central (`x:4-y:4`), onde está o `HuntingGroundsRitualAltar`. Pedida em 25/12/2026 |
+| Hunting Grounds (`G1_11`) | Dryadic Ritual | a peça `GrassHole_01` aparece três vezes: três marcas, uma delas em um touro morto (`DeadBull`) | só a entidade `SecretRoomMinimapIcon`, que já estava carregada a cerca de 690 células do jogador. Pedida em 25/12/2026 |
+| The Manor Ramparts (`G1_14`) | Entrance | a lista indica o canto (`x:0-y:0`) da peça `VillageArena_02_courtyard_side`, de 15 x 15 blocos, a cerca de 390 células da entrada e fora do mapa | bloco (13, 3) da peça sem giro, com a chave `@`, onde está o waypoint da entrada. Pedida em 25/12/2026 |
+
+Em Hunting Grounds, a peça da saída Ogham Farmlands também é usada em um beco sem saída (a lista a chama de "Ogham Farmlands Or Deadend"). As duas são iguais no terreno, e não se achou o que as distinga de longe: as duas continuam marcadas.
 
 O outro Bell (Rewards) de Arastas, da peça `bell_feature_01`, fica como está: a marca é o bloco central e cai em uma praça. O usuário confirmou no jogo que o sino está lá.
 

@@ -75,7 +75,7 @@ class Tracker(threading.Thread):
         self._doors: dict[Place, Door] = {}
         self._tile_points: tuple[Place, ...] = ()
         self._boss_tiles: tuple[Arena, ...] = ()  # arena do chefe nos mapas
-        self._entity_points: dict[str, Place] = {}
+        self._entity_points: dict[str | Place, Place] = {}  # por nome; os repetidos, por lugar
         self._info: AreaInfo | None = None
         self._tiles: list[tuple[str, int, int]] = []
         self._memory = DoorMemory()
@@ -159,7 +159,9 @@ class Tracker(threading.Thread):
         for door in found_doors:
             self._doors[door.exit] = door
         for point in found_points:
-            self._entity_points.setdefault(point.name, point)  # um monstro pode sair do lugar; a marca, não
+            # Um monstro pode sair do lugar; a marca, não.
+            key = point if point.name in self._entity_finder.repeated else point.name
+            self._entity_points.setdefault(key, point)
         doors = self._doors.values()
         if self._info and self._doors != before:
             self._memory.learn(self._info.id, self._tiles, doors)

@@ -72,7 +72,7 @@ Windows x64, Python 3.11.
 | `poe2mh/entities.py` | entidades, componentes e `std::map` |
 | `poe2mh/player.py` | jogador, área atual, troca de área e redescoberta de offsets |
 | `poe2mh/exits.py` | saídas e pontos importantes: peças do terreno e, quando carregadas, as entidades; também as mecânicas dos mapas (breach, strongbox, supply chest, ritual, delirium mirror e os espelhos menores dele) e os objetos da Trial of the Sekhemas (cristais, saídas das salas, cronômetros, fontes, baús, gotas, alavancas e portas), guardadas até serem usadas |
-| `poe2mh/extra_points.json` | pontos nossos que faltam na lista da comunidade ou a corrigem, no mesmo formato; nome vazio anula a chave dela; `peça.tdt@x:2-y:9` é o bloco da peça sem giro, para peças sem simetria; editável à mão |
+| `poe2mh/extra_points.json` | pontos nossos que faltam na lista da comunidade ou a corrigem, no mesmo formato; nome vazio anula a chave dela; `peça.tdt@x:2-y:9` é o bloco da peça sem giro, para peças sem simetria; `entities:` é como `entity:`, mas marca todas as entidades daquele tipo, não só uma por nome; editável à mão |
 | `poe2mh/monsters.py` | monstros raros e únicos da lista de entidades ativas, com cache por entidade |
 | `poe2mh/door_memory.py` | lembra as portas já vistas, em `data/doors.json` (fora do git, pode apagar) |
 | `data/important_tgt_files.txt` | a lista da comunidade; fora do git, ver abaixo |

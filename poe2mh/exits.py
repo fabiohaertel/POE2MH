@@ -34,6 +34,7 @@ _ESTIMATE_ERROR_CELLS = 14 * O.CELLS_PER_TILE
 
 # Prefixos das chaves da lista que não são peças do terreno.
 _ENTITY, _ICON = "entity:", "minimap:"
+_EACH = "entities:"  # só na nossa lista: cada entidade desse tipo é um ponto, em vez de uma só por nome
 
 # Lugar do chefe, em qualquer área e sem a lista, do mais exato para o menos:
 # - ".../PrimordialBlightedCore/BossLocation" no Mausoleum, já na entrada; o caminho muda de chefe
@@ -240,7 +241,7 @@ def entity_labels(info: AreaInfo, known: dict[str, dict[str, str]]) -> dict[str,
     """{chave: nome} dos pontos que a lista identifica por entidade; ela pode dar várias para o mesmo ponto."""
     labels = {}
     for key, label in known.get(info.id, {}).items():
-        for prefix in (_ENTITY, _ICON):
+        for prefix in (_ENTITY, _EACH, _ICON):
             if key.startswith(prefix):
                 labels.update((prefix + part, label.strip()) for part in key[len(prefix):].split("|"))
     return labels
@@ -255,6 +256,7 @@ class EntityFinder:
 
     def __init__(self, labels: dict[str, str] | None = None):
         self._labels = labels or {}
+        self.repeated = {label for key, label in self._labels.items() if key.startswith(_EACH)}
         self._has_icons = any(key.startswith(_ICON) for key in self._labels)
         self._useful: dict[int, bool] = {}
         # Entidades que não interessam, por (id, endereço): nem o tipo delas é relido. São milhares.
@@ -289,7 +291,7 @@ class EntityFinder:
                 if entity is None or not entity.components:
                     continue  # leitura no meio de uma alteração do jogo; a próxima resolve
                 is_door = "AreaTransition" in entity.components
-                label = self._labels.get(_ENTITY + entity.path, "")
+                label = self._labels.get(_ENTITY + entity.path) or self._labels.get(_EACH + entity.path, "")
                 rank = _boss_rank(entity.path)  # como o resto, só testado uma vez por tipo de entidade
                 has_icon = self._has_icons and "MinimapIcon" in entity.components
                 if kind not in self._mechanic:
