@@ -32,8 +32,19 @@
     "Metadata/Terrain/Woods/Village/Huts/VillageArena_02_courtyard_side.tdtx:0-y:0": "",
     "Metadata/Terrain/Woods/Village/Huts/VillageArena_02_courtyard_side.tdt@x:13-y:3": "Entrance"
   },
+  "G2_5_1": {
+    "Metadata/Terrain/Desert/Badlands/Features/AbyssHole.tdtx:0-y:0": "",
+    "Metadata/Terrain/Desert/Badlands/Features/AbyssHole.tdt@x:1-y:3": "Lightless Passage",
+    "Metadata/Terrain/Desert/Badlands/Features/Landmark_feature_02.tdtx:4-y:7": "",
+    "Metadata/Terrain/Desert/Badlands/Features/Landmark_feature_02.tdt@x:4-y:3": "Fossilised Memorial (Support Gem Level 1)"
+  },
   "G2_6": {
-    "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/titan_valley_boss_01.tdtx:8-y:3": "Medallion (Permanent Bonus: Charm Slot)"
+    "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/titan_valley_boss_01.tdtx:8-y:3": "",
+    "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/titan_valley_boss_01.tdt@x:7-y:2": "Medallion (Permanent Bonus: Charm Slot)",
+    "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/TitanQuest01.tdtx:4-y:6": "",
+    "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/TitanQuest02.tdtx:5-y:3": "",
+    "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/TitanQuest03.tdtx:5-y:2": "",
+    "entities:Metadata/MiscellaneousObjects/CameraZoom/TitanValleyZoom": "Ancient Seal"
   },
   "G3_4": {
     "entity:Metadata/Terrain/Gallows/Act3/3_4/Objects/SecretRoomMinimapIcon": "Ponto 1",
