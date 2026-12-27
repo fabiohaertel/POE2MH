@@ -10,7 +10,7 @@ import pyMeow as pm
 from . import config, window
 from . import offsets as O
 from .exits import (BREACH, CHEST, CRYSTAL, CRYSTAL_USED, DELIRIUM, DELIRIUM_USED, ESSENCE, FOUNTAIN, LEVER, LEVER_DOOR, LEVER_DOOR_OPEN,
-                    LEVER_USED, RITUAL, ROOM_EXIT, SHARD, STRONGBOX, SUPPLY, TIMER, WATER)
+                    LEVER_USED, RITUAL, ROOM_EXIT, SHARD, SOUL_CORE, STRONGBOX, SUPPLY, TIMER, WATER)
 from .known import KnownOffsets
 from .memory import GameError, Memory
 from .player import read_position
@@ -36,7 +36,7 @@ _MECHANIC_RGB = {BREACH: (180, 100, 255), STRONGBOX: (255, 150, 30), ESSENCE: (0
                  LEVER: (190, 255, 60), LEVER_USED: (170, 170, 170),
                  LEVER_DOOR: (255, 120, 220), LEVER_DOOR_OPEN: (170, 170, 170),
                  ROOM_EXIT: _EXIT_RGB, TIMER: (255, 90, 90), FOUNTAIN: (70, 140, 255), CHEST: (255, 150, 30),
-                 WATER: (150, 210, 255)}
+                 WATER: (150, 210, 255), SOUL_CORE: (0, 230, 230)}
 # A fonte embutida do pyMeow é ilegível neste tamanho.
 _FONT_FILE = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts", "segoeuib.ttf")
 _FONT_ID = 1

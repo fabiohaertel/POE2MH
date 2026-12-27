@@ -14,8 +14,8 @@ import psutil
 
 from .door_memory import DoorMemory, still_open
 from .exits import (EXTRA_FILE, Arena, AreaInfo, Door, EntityFinder, Place, boss_places, boss_tiles, combine,
-                    entity_labels, load_list, merge, read_area_info, read_tiles, read_unturned_tiles, tile_places,
-                    with_doors)
+                    entity_labels, load_list, merge, read_area_info, read_parts, tile_places,
+                    turned_tiles, unturned_tiles, with_doors)
 from .game_state import current_area, current_large_map
 from .known import KnownOffsets
 from .memory import Memory
@@ -78,6 +78,7 @@ class Tracker(threading.Thread):
         self._entity_points: dict[str | Place, Place] = {}  # por nome; os repetidos, por lugar
         self._info: AreaInfo | None = None
         self._tiles: list[tuple[str, int, int]] = []
+        self._blocks: list[tuple[str, int, int]] = []  # os mesmos, com a chave da peça sem giro
         self._memory = DoorMemory()
         self._exit_list = load_list()
         if not self._exit_list:
@@ -144,10 +145,12 @@ class Tracker(threading.Thread):
         self._estimates, self._tile_points, self._remembered, self._boss_tiles = (), (), (), ()
         self._entity_finder = EntityFinder(entity_labels(self._info, self._exit_list) if self._info else None)
         if self._info:
-            self._tiles = read_tiles(self._mem, located.terrain)
-            unturned = read_unturned_tiles(self._mem, located.terrain, self._exit_list.get(self._info.id, ()))
-            self._estimates, self._tile_points = tile_places(self._tiles + unturned, self._info, self._exit_list)
-            self._remembered = self._memory.recall(self._info.id, self._tiles)
+            parts = read_parts(self._mem, located.terrain)
+            self._tiles, self._blocks = turned_tiles(parts), unturned_tiles(parts)
+            self._estimates, self._tile_points = tile_places(self._tiles + self._blocks, self._info, self._exit_list)
+            ours, _ = tile_places(self._blocks, self._info, self._exit_list)  # só as chaves sem giro
+            self._remembered = self._memory.recall(self._info.id, self._tiles, self._blocks,
+                                                   {item.name for item in ours})
             self._boss_tiles = boss_tiles(self._tiles, self._info)
         self._update_places()
 
@@ -164,7 +167,7 @@ class Tracker(threading.Thread):
             self._entity_points.setdefault(key, point)
         doors = self._doors.values()
         if self._info and self._doors != before:
-            self._memory.learn(self._info.id, self._tiles, doors)
+            self._memory.learn(self._info.id, self._tiles, self._blocks, doors)
         remembered = [Door(item, True) for item in still_open(self._remembered, doors)]
         exits = with_doors(with_doors(self._estimates, remembered), doors)
         boss = boss_places(self._entity_finder, self._boss_tiles)

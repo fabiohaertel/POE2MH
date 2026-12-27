@@ -46,12 +46,74 @@
     "Metadata/Terrain/Desert/UnwalkableDune/Titans/Feature/TitanQuest03.tdtx:5-y:2": "",
     "entities:Metadata/MiscellaneousObjects/CameraZoom/TitanValleyZoom": "Ancient Seal"
   },
+  "G2_9_1": {
+    "Metadata/Terrain/Desert/Pillars/Lower/Wide/PillarLowerWide_StairsDown_01.tdtx:3-y:0": "",
+    "Metadata/Terrain/Desert/Pillars/Lower/Wide/PillarLowerWide_StairsDown_01.tdt@x:2-y:2": "Deshar",
+    "Metadata/Terrain/Desert/Pillars/Upper/PillarUpper_StairsUp_01.tdtx:4-y:1": "",
+    "Metadata/Terrain/Desert/Pillars/Upper/PillarUpper_StairsUp_01.tdt@x:4-y:1": "The Spires of Deshar",
+    "Metadata/Terrain/Desert/Pillars/Lower/Pillar_TinyBalcony_feature_01.tdtx:0-y:0": "",
+    "Metadata/Terrain/Desert/Pillars/Lower/Pillar_TinyBalcony_feature_01.tdt@x:4-y:3": "Shifting Vases (Support Gem Level 1)",
+    "entity:Metadata/Terrain/Gallows/Act2/2_9/Objects/SecretRoomMinimapIcon": "Shifting Vases (Support Gem Level 1)"
+  },
+  "G3_2_1": {
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleToWaterways_01.tdtx:2-y:4": "",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleToWaterways_01.tdt@x:3-y:3": "Jungle Ruins",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleDepths_to_ChimeralWetlands.tdtx:3-y:1": "",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleDepths_to_ChimeralWetlands.tdt@x:3-y:1": "Chimeral Wetlands",
+    "Metadata/Terrain/Jungle/AntHill/AntHollow/hollow_StSW_01.tdtx:0-y:0": "",
+    "entity:Metadata/Terrain/Gallows/Act3/3_2_1/Objects/SecretRoomMinimapIcon": "Larva Hollow",
+    "Metadata/Terrain/Jungle/AntHill/AntJungle_Edge/AntEdge_Landmark_Feature_01.tdtx:0-y:0": "",
+    "entity:Metadata/Terrain/Gallows/Act3/3_2_1/Objects/SecretRoomMinimapIcon2": "Troubled Camp (WEAPONS vendor)"
+  },
+  "G3_2_2": {
+    "Metadata/Terrain/Jungle/JungleExterior/CvWW_01.tdtx:0-y:1": "",
+    "entity:Metadata/Terrain/Gallows/Act3/3_2_2/Objects/SecretRoomMinimapIcon": "Narag's Hut",
+    "entity:Metadata/Terrain/Gallows/Act3/3_2_2/Objects/SecretRoomMinimapIcon2": "Grave Findings",
+    "Metadata/Terrain/Jungle/JungleExterior/Bog/AreaTransition/EntranceBog_02.tdt@x:3-y:6": "The Azak Bog"
+  },
+  "G3_3": {
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleDepths_to_SnakePit.tdtx:3-y:2": "",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleDepths_to_SnakePit.tdt@x:3-y:1": "The Venom Crypts",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleToWaterways_01_reverse.tdtx:3-y:2": "",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleToWaterways_01_reverse.tdt@x:2-y:3": "Infested Barrens",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleDepths_to_Town.tdtx:3-y:5": "",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/JungleDepths_to_Town.tdt@x:2-y:4": "Ziggurat Encampment",
+    "Metadata/Terrain/Jungle/JungleExterior/RuinedThinwall/JungleDepths_Cv_FootwallEnd_01.tdtx:0-y:0": "",
+    "entity:Metadata/Terrain/Gallows/Act3/3_3/Objects/SecretRoomMinimapIcon": "Troubled Camp(ARMOUR VENDOR)",
+    "Metadata/Terrain/Jungle/JungleExterior/RuinedThinwall/RuinedThinwall_Tri_06.tdtx:0-y:0": "",
+    "Metadata/Terrain/Jungle/JungleExterior/RuinedThinwall/RuinedThinwall_End_03_feature.tdt@x:0-y:0": "Monkeee (Passive)"
+  },
   "G3_4": {
     "entity:Metadata/Terrain/Gallows/Act3/3_4/Objects/SecretRoomMinimapIcon": "Ponto 1",
     "Metadata/Terrain/Dungeon/NextFeatures/Machinarium_Entrance_01.tdtx:1-y:1": "Jungle Ruins",
     "Metadata/Terrain/Dungeon/NextFeatures/Machinarium_Entrance_01.tdtx:0-y:1": "Corpse-snake Venom (Permanent Bonus)",
     "entity:Metadata/Chests/QuestChests/SnakePit/SnakeLadyPotionChest": "Corpse-snake Venom (Permanent Bonus)",
     "Metadata/Terrain/Leagues/Incursion/Tiles/Features/Waygates/WaygateDeviceVaalInterior.tdtx:1-y:1": "Vaal Beacon"
+  },
+  "G3_5": {
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/Observatory_Entrance_01.tdtx:8-y:0": "",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/Observatory_Entrance_01.tdt@x:8-y:0": "Deadly Nest",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/ChimeralJungle_to_ChaosTemple.tdtx:6-y:5": "",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/ChimeralJungle_to_ChaosTemple.tdt@x:5-y:5": "The Temple of Chaos",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/ChimeralWetlands_to_JungleDepths.tdtx:3-y:1": "",
+    "Metadata/Terrain/Jungle/JungleExterior/AreaTransitions/ChimeralWetlands_to_JungleDepths.tdt@x:2-y:0": "Infested Barrens"
+  },
+  "G3_6_1": {
+    "Metadata/Terrain/Dungeon/NextFeatures/dungeon_cave_v01_01.tdtx:2-y:0": "",
+    "Metadata/Terrain/Dungeon/NextFeatures/dungeon_cave_v01_01.tdt@x:1-y:0": "Transition",
+    "Metadata/Terrain/Dungeon/NextFeatures/Machinarium_Entrance_02.tdtx:0-y:0": "",
+    "Metadata/Terrain/Dungeon/NextFeatures/Machinarium_Entrance_02.tdt@x:1-y:1": "Jiquani's Sanctum"
+  },
+  "G3_16": {
+    "Metadata/Terrain/Jungle/Aggorat/Features/AggoratToSunkenCity_01.tdtx:0-y:0": "",
+    "Metadata/Terrain/Jungle/Aggorat/Features/AggoratToSunkenCity_02.tdt@x:4-y:4": "Utzaal",
+    "Metadata/Terrain/Jungle/Aggorat/Features/AggoratArena_Past_01.tdtx:0-y:0": "",
+    "Metadata/Terrain/Jungle/Aggorat/Features/AggoratArena_Past_01.tdt@x:4-y:5": "Idol 1",
+    "entity:Metadata/Terrain/Gallows/Act3/3_16/Objects/SecretRoomMinimapIcon": "Idol 1",
+    "entity:Metadata/Terrain/Gallows/Act3/3_16/Objects/SecretRoomMinimapIcon2": "Idol 2",
+    "entity:Metadata/Terrain/Gallows/Act3/3_16/Objects/SecretRoomMinimapIcon3": "Idol 3",
+    "Metadata/Terrain/Jungle/Aggorat/Features/Aggorat_AtziriAltar_01.tdtx:0-y:0": "",
+    "Metadata/Terrain/Jungle/Aggorat/Features/Aggorat_AtziriAltar_01.tdt@x:1-y:1": "Altar"
   },
   "G4_1_2": {
     "Metadata/Terrain/Islands/Tiles/CoralDungeon/Features/GoblinCave/ShrineLandmark_01.tdtx:0-y:0": "",

@@ -56,6 +56,7 @@ LOOKUP_ENTRIES = 0x28      # std::vector de {ponteiro do nome, índice}
 COMPONENT_OWNER = 0x08
 TRANSITION_TARGET = 0x48   # AreaTransition -> linha da área de destino em WorldAreas
 TARGETABLE_ENABLED = 0x69  # Targetable: 1 se dá para interagir agora
+WORLD_ITEM_ENTITY = 0x28   # WorldItem, o item no chão -> entidade do item em si
 RENDER_POSITION = 0x138    # 3 floats: X, Y, altura
 POSITIONED_WORLD = 0x4B4   # Positioned: 2 floats, X e Y; existe até em entidades invisíveis, sem Render
 MINIMAP_ICON_ROW = 0x20    # MinimapIcon -> linha do ícone, que começa com o ponteiro para o texto dele

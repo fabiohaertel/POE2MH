@@ -165,6 +165,20 @@ class OverlayTest(unittest.TestCase):
                               exits.STRONGBOX,
                               exits.SUPPLY])
 
+    def test_marks_soul_cores_on_the_ground(self):
+        with fake_game() as (game, _), Memory(game.pid) as mem:
+            found = search(mem, LAYOUT, want_map=False).located
+            finder = exits.EntityFinder()
+            self.send(game, "items")
+            for _ in range(2):  # a segunda vez vem do cache; a moeda nunca é marcada
+                finder.find(mem, found)
+                self.assertEqual([item.name for item in finder.mechanics], [exits.SOUL_CORE] * 2)
+            # O de perto foi pego. O endereço do distante passou a outro item, mas a marca dele fica.
+            self.send(game, "items reused")
+            finder.find(mem, found)
+            self.assertEqual([item.name for item in finder.mechanics], [exits.SOUL_CORE])
+            np.testing.assert_allclose(finder.mechanics[0].cell, [c + 0.5 for c in FAR_CELL], atol=0.01)
+
     def test_marks_trial_rooms(self):
         with fake_game() as (game, _), Memory(game.pid) as mem:
             found = search(mem, LAYOUT, want_map=False).located
@@ -282,7 +296,7 @@ class ExitsTest(unittest.TestCase):
         with fake_game() as (game, expected), Memory(game.pid) as mem:
             info = exits.read_area_info(mem, expected["area"])
             self.assertEqual(info, exits.AreaInfo("G1_4", "The Grelwood", ("Clearfell", "The Red Vale")))
-            tiles = exits.read_tiles(mem, read_terrain(mem, expected["terrain"]))
+            tiles = exits.turned_tiles(exits.read_parts(mem, read_terrain(mem, expected["terrain"])))
             self.assertEqual(exits.tile_places(tiles, info, EXIT_LIST),
                              ((exits.Place("The Red Vale", EXIT_CELL),), (BOSS,)))
             self.assertEqual(exits.tile_places(tiles, info, {}), ((), ()))
@@ -329,7 +343,7 @@ class ExitsTest(unittest.TestCase):
         self.assertEqual(combine(near, new, is_open=False), {estimates[1], estimates[2], near})
 
     def test_remembers_doors(self):
-        floor, piece = "floorx:0-y:0", "doorx:2-y:1"
+        floor, piece = "floor@x:0-y:0", "door@x:2-y:1"
         tiles = [(piece if (x, y) == (3, 2) else floor, x, y) for y in range(5) for x in range(5)]
         def seen(*doors, is_open=True):
             return [exits.Door(door, is_open) for door in doors]
@@ -337,21 +351,40 @@ class ExitsTest(unittest.TestCase):
         unique, repeated = exits.Place("A", (80.0, 50.0)), exits.Place("B", (5.0, 5.0))
         with tempfile.TemporaryDirectory() as folder:
             file = Path(folder) / "data" / "doors.json"
-            DoorMemory(file).learn("G1", tiles, seen(unique))
-            DoorMemory(file).learn("G1", tiles, seen(repeated))  # outra visita soma, não apaga
+            DoorMemory(file).learn("G1", tiles, tiles, seen(unique))
+            DoorMemory(file).learn("G1", tiles, tiles, seen(repeated))  # outra visita soma, não apaga
             memory = DoorMemory(file)
-            self.assertEqual(memory.recall("G1", tiles), (repeated, unique))  # mesmo mapa: posição exata
-            memory.learn("G1", tiles, seen(repeated, is_open=False))
-            self.assertEqual(memory.recall("G1", tiles), (unique,))
-            self.assertEqual(memory.recall("G2", tiles), ())
+            self.assertEqual(memory.recall("G1", tiles, tiles), (repeated, unique))  # mesmo mapa: posição exata
+            memory.learn("G1", tiles, tiles, seen(repeated, is_open=False))
+            self.assertEqual(memory.recall("G1", tiles, tiles), (unique,))
+            self.assertEqual(memory.recall("G2", tiles, tiles), ())
             # Mapa sorteado de novo: só serve a peça que não se repete.
             other = [(piece if (x, y) == (1, 4) else floor, x, y) for y in range(5) for x in range(5)]
-            self.assertEqual(memory.recall("G1", other), (exits.Place("A", (1.5 * 23, 4.5 * 23)),))
+            self.assertEqual(memory.recall("G1", other, other), (exits.Place("A", (1.5 * 23, 4.5 * 23)),))
+            self.assertEqual(memory.recall("G1", other, other, {"A"}), ())  # a nossa lista já a indica
+            self.assertEqual(memory.recall("G1", tiles, tiles, {"A"}), (unique,))  # mesmo mapa: posição exata
             # Aprender o mapa novo não esquece as peças do antigo.
-            memory.learn("G1", other, seen(repeated))
-            self.assertEqual(DoorMemory(file).recall("G1", tiles), (exits.Place("A", (3.5 * 23, 2.5 * 23)),))
+            memory.learn("G1", other, other, seen(repeated))
+            self.assertEqual(DoorMemory(file).recall("G1", tiles, tiles), (exits.Place("A", (3.5 * 23, 2.5 * 23)),))
             file.write_text('{"G1": 3}', encoding="utf-8")
-            self.assertEqual(DoorMemory(file).recall("G1", tiles), ())
+            self.assertEqual(DoorMemory(file).recall("G1", tiles, tiles), ())
+
+    def test_remembered_door_follows_the_mirrored_piece(self):
+        def area(rotation, left):  # peça de 2 x 3 blocos; a porta fica no bloco (1, 2) da peça sem giro
+            parts = [("door.tdt", x, y, rotation, x + left, y + 20) for y in range(3) for x in range(2)]
+            return exits.turned_tiles(parts), exits.unturned_tiles(parts)
+
+        def center(x, y):
+            return exits.Place("A", ((x + 0.5) * 23, (y + 0.5) * 23))
+
+        mirrored = O.TILE_TURNS.index((0, 0, 1))
+        with tempfile.TemporaryDirectory() as folder:
+            file = Path(folder) / "doors.json"
+            DoorMemory(file).learn("G1", *area(0, 10), [exits.Door(center(11, 22), True)])
+            self.assertEqual(DoorMemory(file).recall("G1", *area(mirrored, 30)), (center(31, 20),))
+            # Chaves antigas, que não desfaziam o espelho, não valem mais.
+            file.write_text('{"G1": {"layout": 0, "doors": [], "tiles": {"door.tdtx:1-y:2": "A"}}}', encoding="utf-8")
+            self.assertEqual(DoorMemory(file).recall("G1", *area(mirrored, 30)), ())
 
     def test_extra_points_add_to_the_list(self):
         known_list = {"A": {"x": "1", "y": "2"}, "B": {"z": "3"}}
@@ -379,9 +412,8 @@ class ExitsTest(unittest.TestCase):
             turned = turned[::-1] if mirror_y else turned
             (y,), (x,) = np.nonzero(turned == blocks[2, 1])
             parts = [("a.tdt", px, py, rotation, px + 10, py + 20) for py, px in np.ndindex(turned.shape)]
-            tiles = exits.unturned_tiles(parts, ["a.tdt@x:1-y:2", "b.tdtx:0-y:0"])
+            tiles = exits.unturned_tiles(parts)
             self.assertEqual([tile[1:] for tile in tiles if tile[0] == "a.tdt@x:1-y:2"], [(x + 10, y + 20)])
-        self.assertEqual(exits.unturned_tiles(parts, ["a.tdtx:1-y:2"]), [])
 
     def test_boss_sources_in_order(self):
         self.assertEqual(exits._boss_rank("Metadata/Monsters/PrimordialBlightedCore/BossLocation"), 0)

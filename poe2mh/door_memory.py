@@ -1,7 +1,8 @@
 """Lembra onde estavam as portas já vistas, para mostrá-las antes de o jogo as carregar.
 
 Cidades têm sempre o mesmo terreno: vale a posição exata. Nas áreas sorteadas a cada
-visita, vale a peça do terreno em que a porta estava, desde que ela não se repita.
+visita, vale o bloco da peça do terreno em que a porta estava, desde que ele não se repita.
+O bloco é o da peça sem giro: ela pode vir girada ou espelhada em cada sorteio.
 """
 
 import json
@@ -12,7 +13,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from . import offsets as O
-from .exits import Door, Place, merge
+from .exits import UNTURNED, Door, Place, merge
 
 FILE = Path(__file__).resolve().parent.parent / "data" / "doors.json"
 Tiles = list[tuple[str, int, int]]
@@ -28,23 +29,26 @@ class DoorMemory:
                 self._areas[area] = {
                     "layout": int(saved["layout"]),
                     "doors": [[str(name), float(x), float(y)] for name, x, y in saved["doors"]],
-                    "tiles": {str(key): str(name) for key, name in saved["tiles"].items()},
+                    # As chaves antigas, sem a marca, levavam ao lado errado das peças espelhadas.
+                    "tiles": {str(key): str(name) for key, name in saved["tiles"].items() if UNTURNED in key},
                 }
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             self._areas = {}  # é só um atalho: sem ele, as portas voltam a ser aprendidas
 
-    def recall(self, area_id: str, tiles: Tiles) -> tuple[Place, ...]:
+    def recall(self, area_id: str, tiles: Tiles, blocks: Tiles, listed: Iterable[str] = ()) -> tuple[Place, ...]:
+        """Em mapa sorteado de novo, `listed` são as saídas que a nossa lista já põe no bloco certo."""
         saved = self._areas.get(area_id)
         if not saved or not tiles:
             return ()
         if saved["layout"] == _layout(tiles):
             return tuple(Place(name, (x, y)) for name, x, y in saved["doors"])
         half = O.CELLS_PER_TILE / 2
-        repeats = Counter(key for key, _, _ in tiles)
+        repeats, listed = Counter(key for key, _, _ in blocks), set(listed)
         return tuple(Place(saved["tiles"][key], (x * O.CELLS_PER_TILE + half, y * O.CELLS_PER_TILE + half))
-                     for key, x, y in tiles if key in saved["tiles"] and repeats[key] == 1)
+                     for key, x, y in blocks
+                     if key in saved["tiles"] and repeats[key] == 1 and saved["tiles"][key] not in listed)
 
-    def learn(self, area_id: str, tiles: Tiles, seen: Iterable[Door]) -> None:
+    def learn(self, area_id: str, tiles: Tiles, blocks: Tiles, seen: Iterable[Door]) -> None:
         """Guarda as portas abertas e esquece as que o jogo desativou."""
         seen = list(seen)
         if not tiles or not seen:
@@ -53,8 +57,8 @@ class DoorMemory:
         layout = _layout(tiles)
         before = [Place(name, (x, y)) for name, x, y in saved["doors"]] if saved["layout"] == layout else []
         doors = merge([*(door.exit for door in seen if door.open), *still_open(before, seen)])
-        repeats = Counter(key for key, _, _ in tiles)
-        at = {(x, y): key for key, x, y in tiles}
+        repeats = Counter(key for key, _, _ in blocks)
+        at = {(x, y): key for key, x, y in blocks}
         keys = ((at.get(tuple(int(v // O.CELLS_PER_TILE) for v in door.cell)), door.name) for door in doors)
         new = {
             "layout": layout,

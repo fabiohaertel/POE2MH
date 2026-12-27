@@ -25,6 +25,7 @@ RARE_CELL, UNIQUE_CELL = (70, 20), (90, 25)
 FAR_CELL, ESSENCE_CELL = (200, 150), (80, 30)  # a mais de 150 células do jogador e perto dele
 RITUAL_CELL = (205, 5)  # a mais de 150 células do jogador
 SUPPLY_CELL = (190, 140)  # idem
+ITEM_DETAILS: list[int] = []  # o tipo, o mesmo para todo item no chão
 DELIRIUM_CELL = (195, 100)  # idem
 USED_DELIRIUM_CELL = (195, 120)  # idem
 SHARD_CELL = (195, 80)  # idem
@@ -264,6 +265,31 @@ def make_large_map() -> tuple[int, int, int]:
     return large_map, container, root
 
 
+def make_item(area: int, item_path: str, cell: tuple[int, int]) -> int:
+    """Item no chão: a entidade é igual para todos e aponta para o item em si."""
+    item, item_details = alloc(0x100), alloc(0x80)
+    put(item_details + 0x08, "<QQQQ", put_bytes(item_path.encode("utf-16-le")), 0, len(item_path), len(item_path))
+    put(item + 0x08, "<Q", item_details)
+    entity, lookup = alloc(0x100), alloc(0x80)
+    parts = {b"WorldItem": alloc(0x100), b"Positioned": alloc(0x500)}
+    names = [put_bytes(name.ljust(64, b"\0")) for name in parts]
+    entries = put_bytes(b"".join(struct.pack("<Qi4x", name, i) for i, name in enumerate(names)))
+    put(lookup + 0x28, "<QQ", entries, entries + 16 * len(names))
+    if not ITEM_DETAILS:
+        path = "Metadata/MiscellaneousObjects/WorldItem"
+        ITEM_DETAILS.append(alloc(0x80))
+        put(ITEM_DETAILS[0] + 0x08, "<QQQQ", put_bytes(path.encode("utf-16-le")), 0, len(path), len(path))
+        put(ITEM_DETAILS[0] + 0x28, "<Q", lookup)
+    components = put_bytes(struct.pack("<2Q", *parts.values()))
+    put(entity + 0x08, "<QQQ", ITEM_DETAILS[0], components, components + 16)
+    put(entity + 0x78, "<Q", area)
+    for component in parts.values():
+        put(component + 0x08, "<Q", entity)
+    put(parts[b"WorldItem"] + 0x28, "<Q", item)
+    put(parts[b"Positioned"] + 0x4B4, "<2f", *((c + 0.5) * WORLD_PER_CELL for c in cell))
+    return entity
+
+
 def set_children(element: int, children: list[int]) -> None:
     data = put_bytes(struct.pack(f"<{len(children)}Q", *children))
     put(element + 0x10, "<QQ", data, data + 8 * len(children))
@@ -369,6 +395,18 @@ def main() -> None:
                 for path, cell in TRIAL_PLACES.items()] + [
                 make_landmark(area, "Metadata/Chests/MarakethSanctum/SmallChests/BurialChamberUrn_02", "",
                               (32, 44), True)])  # vaso: não é baú
+        elif line.strip() == "items":
+            core = "Metadata/Items/QuestItems/Gallows/Act3/VaalKeyGem2"
+            items = [make_item(area, "Metadata/Items/Currency/GoldCoin", (30, 30)),
+                     make_item(area, core, (55, 45)), make_item(area, core, FAR_CELL)]
+            make_map(area + 0x760 + shift, items)
+        elif line.strip() == "items reused":  # o do soul core distante agora é uma moeda perto do jogador
+            coin = make_item(area, "Metadata/Items/Currency/GoldCoin", (50, 45))
+            ctypes.memmove(items[2], coin, 0x100)
+            for (component,) in struct.iter_unpack("<Q", ctypes.string_at(
+                    struct.unpack("<Q", ctypes.string_at(coin + 0x10, 8))[0], 16)):
+                put(component + 0x08, "<Q", items[2])
+            make_map(area + 0x760 + shift, [alloc(0x100), alloc(0x100), alloc(0x100), items[2]])
         elif line.strip() == "remap":
             large_map = remake_large_map(large_map, container)
         elif line.strip() == "toggle":

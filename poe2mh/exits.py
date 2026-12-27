@@ -80,12 +80,15 @@ _MECHANICS = ((BREACH, re.compile(r"/UnstableBrequel"), ""),
               (STRONGBOX, re.compile(r"/Chests/StrongBoxes/", re.IGNORECASE), "Strongbox"),
               (SUPPLY, re.compile(r"/Chests/Conquerors/"), ""),  # o principal e os pequenos em volta
               (ESSENCE, re.compile(r"/Essence", re.IGNORECASE), "Essence"))
+# Todo item no chão é a mesma entidade: o que ele é está no item para o qual ela aponta.
+SOUL_CORE = "Soul Core"  # RF-38, em Jiquani's Machinarium
+_SOUL_CORE_ITEM = re.compile(r"/QuestItems/.*/VaalKeyGem")
 _NOT_MECHANIC = ("/MonsterMods/", "/Daemon/")  # modificadores invisíveis sobre os monstros
 _GONE_NEAR_CELLS = 150  # bem dentro do alcance em que o jogo mantém as entidades
 
 # Só na nossa lista: "peça.tdt@x:2-y:9" é o bloco com a peça sem giro nem espelho. As chaves da
 # comunidade não desfazem o espelho: em peças sem simetria, o bloco muda de lugar a cada sorteio.
-_UNTURNED = "@"
+UNTURNED = "@"
 
 # Como os nomes dos pontos indicam um bônus permanente ao personagem. "Res Ring" é só um item.
 _PERMANENT = re.compile(r"\bpassive\b|\d+ spirit\b|\d+% \w+ res\b|\bmax life\b|\bpermanent bonus\b", re.IGNORECASE)
@@ -161,7 +164,7 @@ def match_neighbor(label: str, neighbors: tuple[str, ...]) -> str:
     return ""
 
 
-def _read_parts(mem: Memory, terrain: Terrain) -> list[tuple[str, int, int, int, int, int]]:
+def read_parts(mem: Memory, terrain: Terrain) -> list[tuple[str, int, int, int, int, int]]:
     """Blocos do terreno: (peça, x e y dentro dela, rotação, x, y). Vazio se a leitura não bater."""
     count = terrain.tiles_x * terrain.tiles_y
     raw = mem.vector(terrain.address + O.TERRAIN_TILES, O.TILE_SIZE, count)
@@ -179,17 +182,15 @@ def _read_parts(mem: Memory, terrain: Terrain) -> list[tuple[str, int, int, int,
     return tiles
 
 
-def read_tiles(mem: Memory, terrain: Terrain) -> list[tuple[str, int, int]]:
-    """Peças do terreno: (chave no formato da lista, x, y)."""
+def turned_tiles(parts: list[tuple[str, int, int, int, int, int]]) -> list[tuple[str, int, int]]:
+    """Peças do terreno: (chave no formato da lista da comunidade, x, y)."""
     return [(f"{path}x:{part_y}-y:{part_x}" if rotation % 2 else f"{path}x:{part_x}-y:{part_y}", x, y)
-            for path, part_x, part_y, rotation, x, y in _read_parts(mem, terrain)]
+            for path, part_x, part_y, rotation, x, y in parts]
 
 
-def unturned_tiles(parts: list[tuple[str, int, int, int, int, int]],
-                   labels: Iterable[str]) -> list[tuple[str, int, int]]:
-    """Os blocos das peças que a nossa lista indica sem giro, com a chave nesse formato."""
-    wanted = {key.split(_UNTURNED)[0] for key in labels if _UNTURNED in key}
-    parts = [part for part in parts if part[0] in wanted and part[3] < len(O.TILE_TURNS)]
+def unturned_tiles(parts: list[tuple[str, int, int, int, int, int]]) -> list[tuple[str, int, int]]:
+    """Os mesmos blocos, com a chave da peça sem giro nem espelho: a mesma em qualquer sorteio."""
+    parts = [part for part in parts if part[3] < len(O.TILE_TURNS)]
     last = {}  # último bloco da peça em cada rotação
     for path, part_x, part_y, rotation, _, _ in parts:
         old_x, old_y = last.get((path, rotation), (0, 0))
@@ -200,14 +201,8 @@ def unturned_tiles(parts: list[tuple[str, int, int, int, int, int]],
         last_x, last_y = last[path, rotation]
         block = last_x - part_x if mirror_x else part_x, last_y - part_y if mirror_y else part_y
         block_x, block_y = reversed(block) if swap else block
-        tiles.append((f"{path}{_UNTURNED}x:{block_x}-y:{block_y}", x, y))
+        tiles.append((f"{path}{UNTURNED}x:{block_x}-y:{block_y}", x, y))
     return tiles
-
-
-def read_unturned_tiles(mem: Memory, terrain: Terrain, labels: Iterable[str]) -> list[tuple[str, int, int]]:
-    """Quase nenhuma área usa essas chaves; nas outras, nem lê o terreno de novo."""
-    labels = [key for key in labels if _UNTURNED in key]
-    return unturned_tiles(_read_parts(mem, terrain), labels) if labels else []
 
 
 def merge(places: list[Place]) -> tuple[Place, ...]:
@@ -263,7 +258,8 @@ class EntityFinder:
         self._skip: set[tuple[int, int]] = set()
         self._mechanic: dict[int, str] = {}  # tipo de entidade -> mecânica, "" se não é uma
         # Mecânicas vistas e ainda não usadas: endereço -> (tipo da entidade, lugar).
-        self._mechanics: dict[int, tuple[int, Place]] = {}
+        # Se o endereço passa a outra entidade, a chave vira (endereço, célula).
+        self._mechanics: dict[int | tuple, tuple[int, Place]] = {}
         # O lugar do chefe fica, mesmo que a entidade seja descarregada, e só é trocado por um mais exato.
         self.boss: Place | None = None
         self.boss_rank = len(_BOSS_SOURCES)
@@ -282,7 +278,7 @@ class EntityFinder:
                     continue
                 kind = mem.pointer(address + O.ENTITY_DETAILS)  # o mesmo para entidades iguais
                 if kind and address in self._mechanics and self._mechanics[address][0] != kind:
-                    del self._mechanics[address]  # endereço reaproveitado por outra entidade
+                    self._detach(address)
                 if kind and self._useful.get(kind) is False:
                     self._skip.add(key)
                 if not kind or self._useful.get(kind) is False:
@@ -290,6 +286,10 @@ class EntityFinder:
                 entity = read_entity(mem, address)
                 if entity is None or not entity.components:
                     continue  # leitura no meio de uma alteração do jogo; a próxima resolve
+                if "WorldItem" in entity.components:
+                    self._useful[kind], self._mechanic[kind] = True, ""  # cada item é um caso
+                    self._see_item(mem, key, kind, entity.components, located.terrain)
+                    continue
                 is_door = "AreaTransition" in entity.components
                 label = self._labels.get(_ENTITY + entity.path) or self._labels.get(_EACH + entity.path, "")
                 rank = _boss_rank(entity.path)  # como o resto, só testado uma vez por tipo de entidade
@@ -311,6 +311,27 @@ class EntityFinder:
                     self.boss, self.boss_rank = Place(_BOSS, cell), rank
         self._forget_gone(listed, located.current_position(mem))
         return doors, points
+
+    def _detach(self, address: int) -> None:
+        """O endereço passou a outra entidade: a marca fica, como a de qualquer objeto descarregado."""
+        kind, place = self._mechanics.pop(address)
+        self._mechanics[address, place.cell] = kind, place
+
+    def _see_item(self, mem: Memory, key: tuple[int, int], kind: int, components: dict[str, int],
+                  terrain: Terrain) -> None:
+        address, world_item = key[1], components["WorldItem"]
+        item = mem.pointer(world_item + O.WORLD_ITEM_ENTITY) if owned_by(mem, world_item, address) else None
+        item = read_entity(mem, item) if item else None
+        cell = _read_cell(mem, address, components, terrain)
+        if item is None or cell is None:
+            return  # leitura falha; a próxima resolve
+        is_core = bool(_SOUL_CORE_ITEM.search(item.path))
+        if address in self._mechanics and not (is_core and self._mechanics[address][1].cell == cell):
+            self._detach(address)
+        if is_core:
+            self._see_mechanic(mem, address, kind, SOUL_CORE, components, terrain)
+        else:
+            self._skip.add(key)
 
     def _see_mechanic(self, mem: Memory, address: int, kind: int, name: str, components: dict[str, int],
                       terrain: Terrain) -> None:
