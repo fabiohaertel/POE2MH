@@ -200,6 +200,14 @@
     "Metadata/Terrain/Islands/Tiles/TwilightIsland/Feature/TwilightOverlook.tdt@x:2-y:9": "Bell (Rewards)",
     "entity:Metadata/Terrain/Gallows/Act4/4_8b/Objects/BellExalted": "Bell (Rewards)"
   },
+  "G5_2": {
+    "Metadata/Terrain/Oriath/Slums/Features/Basement_room_01.tdtx:3-y:3": "",
+    "Metadata/Terrain/Oriath/Slums/Features/Basement_room_02.tdtx:4-y:4": "",
+    "Metadata/Terrain/Oriath/Slums/Features/Basement_room_03.tdtx:4-y:3": "",
+    "Metadata/Terrain/Oriath/Slums/Features/SlumsThickwall_Cv_CellarEntrance.tdt@x:1-y:1": "Cellar",
+    "Metadata/Terrain/Oriath/Slums/Features/Slums_Cistern_Exit_02.tdtx:4-y:8": "",
+    "Metadata/Terrain/Oriath/Slums/Features/Slums_Cistern_Exit_02.tdt@x:5-y:7": "The Cisterns"
+  },
   "G5_3_1": {
     "Metadata/Terrain/Oriath/Cistern/Features/waterwheel_landmark.tdtx:4-y:7": "Waterwheel (+5% Max Life)"
   },
