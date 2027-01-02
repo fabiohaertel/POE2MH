@@ -4,6 +4,7 @@ import ctypes as C
 from ctypes import wintypes as W
 
 VK_TAB = 0x09
+VK_SHIFT = 0x10
 VK_ALT = 0x12
 
 _SW_HIDE = 0
@@ -65,6 +66,13 @@ def find_window(title: str) -> int:
 
 def in_foreground(hwnd: int) -> bool:
     return bool(hwnd) and _u32.GetForegroundWindow() == hwnd
+
+
+def foreground_pid() -> int:
+    """O processo dono da janela em primeiro plano, ou 0."""
+    owner = W.DWORD()
+    _u32.GetWindowThreadProcessId(_u32.GetForegroundWindow(), C.byref(owner))
+    return owner.value
 
 
 def key_down(key: int) -> bool:

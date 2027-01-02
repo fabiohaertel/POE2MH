@@ -1,4 +1,4 @@
-"""python -m poe2mh: mostra o mapa completo sobre o mapa do jogo (Tab)."""
+"""python -m poe2mh: mostra o mapa completo sobre o mapa do jogo (Tab) ou sozinho (Shift+Tab)."""
 
 import argparse
 import sys
@@ -35,7 +35,7 @@ def main() -> int:
         print(f"Processo:  {process.name()} (PID {process.pid})")
         offsets = known.load()
         print_version(process, offsets)
-        print("O mapa aparece e some junto com o do jogo (Tab). Ctrl+C encerra.")
+        print("O mapa aparece e some junto com o do jogo (Tab). Shift+Tab abre e fecha só o maphack. Ctrl+C encerra.")
         run(process, offsets)
     except KeyboardInterrupt:
         print("Encerrado.")

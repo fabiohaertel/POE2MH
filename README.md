@@ -13,6 +13,7 @@ Maphack do Path of Exile 2 em Python, no estilo do Diablo 2: lê na memória do 
 
 - **Mapa completo:** mostra os traçados da área inteira assim que você entra nela.
 - **Alinhado ao mapa do jogo:** acompanha o movimento do personagem, o zoom e o arrasto com as setas. Aparece e some junto com o mapa grande (Tab).
+- **Só o maphack:** Shift+Tab abre e fecha o maphack sozinho, sem o mapa do jogo por baixo. Um ponto branco mostra o seu personagem. Se você abrir o mapa do jogo com Tab, esse modo termina.
 - **Opacidade ajustável:** escolha no `config.toml` o quanto os traçados do mapa aparecem.
 - **Saídas:** marcadas em amarelo, com o nome da área de destino, mesmo as distantes.
 - **Chefes e pontos importantes:** baús, altares, missões e escadas, marcados em vermelho-claro, com o nome. Em The Red Vale, os três Obelisks of Rust da missão são marcados desde a entrada. Em Aggorat, os três ídolos também (Idol 1 a Idol 3). Em The Venom Crypts, o venom da missão e o Vaal Beacon também são marcados, e um lugar ainda não identificado aparece como "Ponto 1". Alguns pontos que a lista da comunidade põe no lugar errado são corrigidos, em Clearfell, The Grelwood, Tomb of the Consort, Hunting Grounds, The Manor Ramparts, Isle of Kin, Volcanic Warrens, Kedge Bay, Journey's End, Whakapanu Island, Abandoned Prison, Solitary Confinement, Shrike Island, Arastas, Blighted Crypt, The Undercroft e Aggorat.
@@ -30,7 +31,7 @@ Maphack do Path of Exile 2 em Python, no estilo do Diablo 2: lê na memória do 
 - **Recompensas permanentes:** os pontos que dão um bônus permanente, como passiva, Spirit, resistência ou vida, aparecem em verde, com a recompensa no nome.
 - **Troca de área rápida:** o novo mapa aparece em até 0,5 s depois que o jogo carrega a área.
 - **Atualização após patches:** o `offset_scan` encontra e valida os novos endereços de memória.
-- **Somente leitura:** não escreve na memória, não injeta código e não envia comandos ao jogo.
+- **Somente leitura:** não escreve na memória, não injeta código e não envia comandos ao jogo. No Shift+Tab, só impede que o Tab chegue a ele.
 
 ## Requisitos
 
@@ -61,7 +62,8 @@ Com o jogo aberto e o personagem em uma área:
 
 | Comando | O que faz |
 |---|---|
-| `python -m poe2mh` | Desenha sobre o mapa do jogo. Abra o mapa com Tab; Ctrl+C no terminal encerra. |
+| `python -m poe2mh` | Desenha sobre o mapa do jogo. Abra o mapa com Tab, ou só o maphack com Shift+Tab; Ctrl+C no terminal encerra. |
+| `.\run` | Atalho para o comando acima. No Prompt de Comando (cmd), basta `run`. |
 | `python -m offset_scan` | Atualiza os endereços de memória depois de um patch. |
 | `python -m unittest -v` | Roda os testes, sem precisar do jogo. |
 
@@ -86,6 +88,8 @@ Se o `offset_scan` falhar, o patch mudou estruturas que ele não redescobre, e o
 
 ## Limitações
 
+- Com Shift+Tab, o zoom é o último usado no mapa do jogo. Para mudá-lo, abra o mapa do jogo com Tab.
+- O Shift continua chegando ao jogo no Shift+Tab. Na versão da Steam, essa é também a tecla padrão do painel dela; se houver conflito, troque-a nas configurações da Steam.
 - Antes de você chegar perto, a posição de uma saída é uma estimativa e pode errar um pouco.
 - Cidades e a maioria dos mapas de endgame não estão na lista. Nelas não há pontos importantes, e as saídas só aparecem de perto ou se já foram vistas. Nos mapas aparecem o chefe, os Unstable Breaches, os Strongboxes, os Supply Chests, o Delirium Mirror, os espelhos menores do Delirium e os Ritual Altars; as outras mecânicas de liga não são marcadas.
 - Em alguns mapas, a marca do chefe fica dentro da arena, mas não no centro exato. Se o mapa não tiver nenhuma das pistas que o maphack usa, o chefe não é marcado; até agora foram conferidos o Mausoleum, o Sulphuric Caverns e o Slick.

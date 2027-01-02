@@ -3,6 +3,7 @@
 import os
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import replace
 
 import psutil
 import pyMeow as pm
@@ -11,12 +12,13 @@ from . import config, window
 from . import offsets as O
 from .exits import (BREACH, CHEST, CRYSTAL, CRYSTAL_USED, DELIRIUM, DELIRIUM_USED, ESSENCE, FOUNTAIN, LEVER, LEVER_DOOR, LEVER_DOOR_OPEN,
                     LEVER_USED, RITUAL, ROOM_EXIT, SHARD, SOUL_CORE, STRONGBOX, SUPPLY, TIMER, WATER)
+from .hotkey import HotkeyListener
 from .known import KnownOffsets
 from .memory import GameError, Memory
 from .player import read_position
 from .render import Layer, Placement, build_layer, to_screen
 from .tracker import NEEDS_SCAN, Tracker
-from .ui import is_open, map_center, map_scale, read_chain
+from .ui import Element, is_open, map_center, map_scale, read_chain
 
 TITLE = "POE2MH"
 _HIDDEN_POLL_SECONDS = 0.015
@@ -30,6 +32,7 @@ _MARKER_RADIUS = 5
 _RARE_RGB = (255, 215, 0)
 _UNIQUE_RGB = (255, 140, 40)
 _MONSTER_RADIUS = 4
+_PLAYER_RADIUS = 3
 _MECHANIC_RGB = {BREACH: (180, 100, 255), STRONGBOX: (255, 150, 30), ESSENCE: (0, 230, 230), RITUAL: (255, 60, 100),
                  SUPPLY: (110, 190, 255), DELIRIUM: (240, 240, 240), SHARD: (200, 170, 255),
                  DELIRIUM_USED: (170, 170, 170), CRYSTAL: (0, 230, 230), CRYSTAL_USED: (170, 170, 170),
@@ -59,12 +62,27 @@ class TabToggle:
         return self.on
 
 
+def map_to_follow(chain: list[Element], solo: bool) -> tuple[list[Element], bool]:
+    """O mapa a acompanhar (vazio se não for para desenhar) e se o modo só maphack continua ligado.
+
+    Fechado, o mapa do jogo guarda na memória o lugar e o zoom: o modo só maphack usa os mesmos.
+    """
+    if is_open(chain):
+        return chain, False
+    if solo and is_open(chain[1:]):  # a interface do jogo está na tela
+        return [replace(chain[0], shift=(0.0, 0.0)), *chain[1:]], True  # as setas só arrastam o mapa aberto
+    return [], solo
+
+
 class Overlay:
-    def __init__(self, process: psutil.Process, mem: Memory, settings: config.Config):
+    def __init__(self, process: psutil.Process, mem: Memory, settings: config.Config,
+                 hotkey: HotkeyListener):
         self._process = process
         self._opacity = settings.opacity
         self._mem = mem
         self._warning = TabToggle()
+        self._hotkey = hotkey
+        self._solo = False  # só o maphack, sem o mapa do jogo (Shift+Tab)
         self._layer: Layer | None = None
         self._building: Future[Layer] | None = None
         self._builder = ThreadPoolExecutor(1)
@@ -92,6 +110,7 @@ class Overlay:
         pm.load_font(_FONT_FILE, _FONT_ID)
         self._markers: list[tuple[str, float, float, dict]] = []  # nome, ponto da tela e cor
         self._monster_dots: list[tuple[float, float, dict]] = []
+        self._player_dot: tuple[float, float] | None = None
 
     def run(self, tracker: Tracker) -> None:
         try:
@@ -112,8 +131,11 @@ class Overlay:
             self._game = window.find_process_window(self._process.pid)
         in_front = window.in_foreground(self._game)
         can_show = bool(in_front and rect)
+        if self._hotkey.take_presses() % 2:
+            self._solo = not self._solo
         placement = self._prepare(tracker, rect) if can_show else None
-        warn = self._warning.update(in_front) and can_show and tracker.needs_scan
+        asked = self._warning.update(in_front) or self._solo
+        warn = asked and can_show and tracker.needs_scan
         show = placement is not None or warn
 
         if not show and not self._visible:
@@ -127,6 +149,7 @@ class Overlay:
             self._draw_warning(rect[2], rect[3])
         elif placement:
             pm.draw_texture(self._texture, placement.x, placement.y, self._white, 0, placement.ratio)
+            self._draw_player()
             self._draw_monsters()
             self._draw_markers()  # os nomes por cima dos monstros
         pm.end_drawing()
@@ -138,6 +161,11 @@ class Overlay:
             pm.set_window_position(rect[0], rect[1])
             # 1 pixel a menos: do tamanho exato do monitor, a janela OpenGL pode perder a transparência.
             pm.set_window_size(rect[2], rect[3] - 1)
+
+    def _draw_player(self) -> None:
+        if self._player_dot:
+            pm.draw_circle(*self._player_dot, _PLAYER_RADIUS + 1, self._black)
+            pm.draw_circle(*self._player_dot, _PLAYER_RADIUS, self._white)
 
     def _draw_monsters(self) -> None:
         for x, y, color in self._monster_dots:
@@ -163,12 +191,12 @@ class Overlay:
             pm.draw_text(line, (width - widths[i]) / 2, top + i * line_height, _WARNING_FONT, self._white)
 
     def _prepare(self, tracker: Tracker, rect: tuple[int, int, int, int]) -> Placement | None:
-        """Deixa a textura pronta e devolve onde desenhá-la; None se o mapa do jogo estiver fechado."""
+        """Deixa a textura pronta e devolve onde desenhá-la; None se não for para mostrar o mapa."""
         scene, element = tracker.scene, tracker.map_element
         if scene is None or not element:
             return None
-        chain = read_chain(self._mem, element)
-        if not is_open(chain) or not chain[0].looks_like_large_map:
+        chain, self._solo = map_to_follow(read_chain(self._mem, element), self._solo)
+        if not chain or not chain[0].looks_like_large_map:
             return None
         world = scene.located.current_position(self._mem)
         if world is None:
@@ -179,6 +207,7 @@ class Overlay:
             return None
 
         self._fit_window(rect)
+        self._player_dot = center if self._solo else None  # no mapa do jogo, ele já aparece
         cell = (world[0] / O.WORLD_PER_CELL, world[1] / O.WORLD_PER_CELL)
         scale = map_scale(chain[0].zoom, height)
         # As últimas ficam por cima.
@@ -246,8 +275,10 @@ def run(process: psutil.Process, known: KnownOffsets) -> None:
     settings = config.load()
     with Memory(process.pid) as mem:
         tracker = Tracker(mem, process, known)
+        hotkey = HotkeyListener(process.pid)
         tracker.start()  # antes da janela, que também demora a abrir
         try:
-            Overlay(process, mem, settings).run(tracker)
+            Overlay(process, mem, settings, hotkey).run(tracker)
         finally:
+            hotkey.stop()
             tracker.stop()  # antes de fechar o acesso à memória, que a thread usa

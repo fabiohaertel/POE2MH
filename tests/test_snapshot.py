@@ -19,10 +19,11 @@ from offset_scan.__main__ import run as run_scan
 from poe2mh import config, exits, known, window
 from poe2mh import offsets as O
 from poe2mh.door_memory import DoorMemory
+from poe2mh.hotkey import HotkeyListener, ShiftTab
 from poe2mh.known import Build, KnownOffsets, StatePath
 from poe2mh.memory import GameError, Memory
 from poe2mh.offsets import AreaLayout
-from poe2mh.overlay import TabToggle
+from poe2mh.overlay import TabToggle, map_to_follow
 from poe2mh.monsters import MonsterFinder
 from poe2mh.player import follow, read_position
 from poe2mh.render import axes, build_layer, encode_alpha_png, outline, to_screen
@@ -112,6 +113,30 @@ class OverlayTest(unittest.TestCase):
                 states.append(is_open(read_chain(mem, large_map)))
             self.assertEqual(states, [False, True, False, True])
             self.assertFalse(is_open([]))
+
+    def test_shift_tab_shows_only_the_maphack(self):
+        with fake_game() as (game, expected), Memory(game.pid) as mem:
+            large_map = expected["large_map"]
+
+            def follow_map(solo):
+                chain, solo = map_to_follow(read_chain(mem, large_map), solo)
+                return map_center(chain, 1920, 1129), solo
+
+            self.assertEqual(follow_map(False), (None, False))
+            closed, solo = follow_map(True)
+            self.assertTrue(solo)
+            self.send(game, "pan 129.18 -254.78")  # um arrasto antigo não desloca o mapa
+            self.assertEqual(follow_map(True), (closed, True))
+            self.send(game, "pan 0 0")
+            self.send(game, "toggle")  # Tab: o mapa do jogo abre no mesmo lugar e encerra o modo
+            self.assertEqual(follow_map(True), (closed, False))
+            self.send(game, "toggle")
+            self.assertEqual(follow_map(False), (None, False))
+
+            chain = read_chain(mem, large_map)
+            hidden = [chain[0], replace(chain[1], flags=0), *chain[2:]]
+            self.assertEqual(map_to_follow(hidden, True), ([], True))  # volta quando a interface voltar
+            self.assertEqual(map_to_follow([], True), ([], True))
 
     def test_follows_player_to_new_area(self):
         with fake_game() as (game, _), Memory(game.pid) as mem:
@@ -289,6 +314,43 @@ class OverlayTest(unittest.TestCase):
         self.assertTrue(step(window.VK_TAB, window.VK_ALT))
         self.assertTrue(step())
         self.assertFalse(step(window.VK_TAB))
+
+
+class HotkeyTest(unittest.TestCase):
+    def check(self, *steps):
+        """Cada passo: Tab apertado, Shift, Alt, jogo na frente e o esperado (reter, novo aperto)."""
+        shift_tab = ShiftTab()
+        for i, (*event, expected) in enumerate(steps):
+            with self.subTest(step=i):
+                self.assertEqual(shift_tab.update(*map(bool, event)), expected)
+
+    def test_holds_back_shift_tab_until_released(self):
+        self.check((1, 1, 0, 1, (True, True)),
+                   (1, 1, 0, 1, (True, False)),  # repetição da tecla segurada
+                   (1, 0, 0, 1, (True, False)),  # Shift solto antes do Tab
+                   (0, 0, 0, 1, (True, False)),
+                   (1, 0, 0, 1, (False, False)),  # Tab normal em seguida
+                   (0, 0, 0, 1, (False, False)),
+                   (1, 1, 0, 1, (True, True)))
+
+    def test_lets_other_tabs_through(self):
+        self.check((1, 0, 0, 1, (False, False)),
+                   (1, 1, 0, 1, (False, False)),  # Shift apertado depois do Tab
+                   (0, 1, 0, 1, (False, False)),
+                   (1, 1, 1, 1, (False, False)),  # Alt+Shift+Tab
+                   (0, 1, 1, 1, (False, False)),
+                   (1, 1, 0, 0, (False, False)),  # outro programa na frente
+                   (0, 1, 0, 0, (False, False)))
+
+    def test_hook_process_ends_with_the_maphack(self):
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            listener = HotkeyListener(0)
+            process = psutil.Process(listener._process.pid)
+            self.assertEqual(listener.take_presses(), 0)
+            self.assertTrue(process.is_running())
+            listener.stop()
+        self.assertEqual(listener._process.returncode, 0)
+        self.assertEqual(output.getvalue(), "")
 
 
 class ExitsTest(unittest.TestCase):

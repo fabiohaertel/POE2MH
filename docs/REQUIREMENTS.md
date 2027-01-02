@@ -28,8 +28,8 @@ RF-05 (salvar o mapa em PNG) foi removido a pedido do usuário em 15/12/2026. A 
 | ID | Requisito | Status |
 |---|---|---|
 | RF-06 | Desenhar o mapa completo sobre o mapa grande do próprio jogo, alinhado a ele. | Concluído |
-| RF-07 | Aparecer quando o mapa do jogo é aberto e sumir quando ele é fechado, lendo esse estado do próprio jogo, sem contar teclas. | Concluído |
-| RF-08 | Desenhar somente os traçados (paredes): sem chão, jogador ou monstros. Saídas e pontos importantes entraram depois (RF-17 e RF-18). | Concluído |
+| RF-07 | Aparecer quando o mapa do jogo é aberto e sumir quando ele é fechado, lendo esse estado do próprio jogo, sem contar teclas. A exceção é o modo só maphack (RF-39). | Concluído |
+| RF-08 | Desenhar somente os traçados (paredes): sem chão, jogador ou monstros. Saídas e pontos importantes entraram depois (RF-17 e RF-18); o ponto do personagem aparece só no modo só maphack (RF-39). | Concluído |
 | RF-09 | Acompanhar o movimento do jogador e o zoom do mapa do jogo. | Concluído |
 | RF-10 | Carregar o novo mapa sozinho ao trocar de área. | Concluído |
 | RF-11 | Aparecer só com o jogo em primeiro plano, sem roubar o foco nem interceptar o mouse. | Concluído |
@@ -321,12 +321,30 @@ Pedido pelo usuário em 21/12/2026, por achar o azul-ciano forte. O arquivo é o
 
 O usuário chegou a pedir que o mapa abrisse gradativamente, com opacidades diferentes para área descoberta e não descoberta, e desistiu no mesmo dia: ficou só a opacidade.
 
+## Etapa 13: só o maphack
+
+| ID | Requisito | Status |
+|---|---|---|
+| RF-39 | Abrir e fechar só o maphack com Shift+Tab, sem abrir o mapa do jogo: o jogo não pode receber esse Tab. | Concluído |
+
+Pedido pelo usuário em 30/12/2026, para ver o maphack sem a sujeira do mapa do jogo. Decisões dele:
+
+- A opacidade dos traçados é a mesma do `config.toml` (RF-35), e as marcas e os monstros continuam em cor cheia.
+- Tab nesse modo abre o mapa do jogo e encerra o modo: ao fechar o mapa, some tudo. Shift+Tab com o mapa do jogo aberto não faz nada.
+- Um ponto pequeno mostra o personagem, só nesse modo.
+
+O mapa fica no lugar e no zoom que teria no mapa do jogo, sem o arrasto das setas. O modo continua ligado ao trocar de área e de janela. Fora do jogo, Shift+Tab funciona normalmente.
+
+**Aceite:** com o mapa do jogo fechado, Shift+Tab mostra só o maphack, e outro Shift+Tab o esconde. O mapa do jogo não abre em nenhum momento, nem segurando o Tab ou soltando o Shift antes dele.
+
+O Tab é retido por um gancho de teclado do Windows. Em 30/12/2026, com uma janela de teste no lugar do jogo, o Tab do Shift+Tab não chegou nem pelas mensagens da janela nem pelo Raw Input, e o Tab sozinho chegou pelos dois.
+
 ## Restrições
 
 | ID | Restrição |
 |---|---|
 | RN-01 | Python, com pyMeow para o overlay. |
-| RN-02 | Somente leitura: não escreve na memória, não injeta código e não envia comandos ao jogo. |
+| RN-02 | Somente leitura: não escreve na memória, não injeta código e não envia comandos ao jogo. O Shift+Tab (RF-39) é retido antes de chegar ao jogo; nada é enviado no lugar. |
 
 ## Propostas
 

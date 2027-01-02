@@ -237,7 +237,7 @@ class Tracker(threading.Thread):
         if self.scene and self.map_element:
             self._ready = True
             self.needs_scan = False
-            print("Pronto. Aperte Tab no jogo para ver o mapa.")
+            print("Pronto. Aperte Tab no jogo para ver o mapa, ou Shift+Tab para ver só o maphack.")
         elif not self.needs_scan and time.monotonic() - self._opened_at > _PATIENCE_SECONDS:
             self.needs_scan = True
             print(" ".join(NEEDS_SCAN))

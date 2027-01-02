@@ -37,7 +37,8 @@ Rode na raiz do projeto:
 
 ```powershell
 python -m pip install -r requirements.txt
-python -m poe2mh              # overlay: mapa completo sobre o mapa do jogo (Tab)
+python -m poe2mh              # overlay: mapa completo sobre o mapa do jogo (Tab) ou sozinho (Shift+Tab)
+.\run                         # atalho (run.bat) para o comando acima
 python -m offset_scan         # depois de um patch: acha e grava os offsets em offsets.json
 python -m unittest -v         # testes; não precisam do jogo
 ```
@@ -80,6 +81,7 @@ Windows x64, Python 3.11.
 | `poe2mh/render.py` | camada de traçados do overlay |
 | `poe2mh/tracker.py` | thread que mantém o mapa e o elemento de interface atualizados |
 | `poe2mh/window.py` | janelas, foco e teclas do Windows |
+| `poe2mh/hotkey.py` | Shift+Tab: gancho de teclado, em processo separado, que retém o Tab antes do jogo |
 | `poe2mh/overlay.py` | laço de desenho |
 | `poe2mh/__main__.py` | linha de comando |
 | `tests/fake_game.py` | processo que imita as estruturas do jogo |
@@ -121,6 +123,8 @@ Se os offsets não levarem ao mapa em 3 s, o overlay só avisa para rodar o `off
 - A área aponta para a linha dela na tabela WorldAreas (`AREA_WORLD_AREA`), que traz os nomes oficiais das vizinhas. Os textos da tabela ficam em endereços não alinhados, que `mem.pointer` recusa.
 - Breach, strongbox, essência, Delirium Mirror e os monstros só existem na memória até ~300 células do jogador, e o jogo os tira também da lista adormecida ao se afastar; só a decoração, os marcadores do chefe, os altares de Ritual e, na Trial of the Sekhemas, os cristais, as saídas das salas e os cronômetros cobrem o mapa inteiro. Por isso as mecânicas ficam guardadas no `EntityFinder`.
 - A lista adormecida passa de 5.000 entidades em mapas grandes (Backwash). Duas leituras por entidade custavam 130 ms a cada segundo na thread do tracker; por isso o `EntityFinder` guarda as que não interessam por (id, endereço) e nem relê o tipo delas.
+- O gancho do Shift+Tab (`WH_KEYBOARD_LL`) barra também o Raw Input, que o jogo importa; `RegisterHotKey` não garantiria isso. O Windows espera o gancho a cada tecla, por isso ele fica fora do processo do desenho. Depois de reter o Tab, retenha também as repetições dele até soltar: senão, soltar o Shift antes abre o mapa do jogo.
+- Fechado, o elemento do mapa grande guarda o lugar e o zoom, e os ancestrais dele continuam visíveis. É o que o modo só maphack usa.
 - Criar a janela do pyMeow rouba o foco; escondê-la em seguida o devolve.
 
 ## Lista de saídas e pontos importantes
